@@ -185,13 +185,15 @@ textarea{resize:vertical}
 
 <script>
 /* ---------- พื้นฐาน ---------- */
-const WEB_VER = '0.10';
+const WEB_VER = '0.11';
 const SRV_NEED = '0.06';   // เวอร์ชันสคริปต์ (Code.gs) ที่หน้าเว็บนี้ต้องใช้ ถ้าต่ำกว่านี้ป้ายหัวแอปจะเป็นสีส้ม   // เลขเวอร์ชันหน้าเว็บ เพิ่มทีละ 0.01 ทุกครั้งที่แก้
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const num = n => (n === '' || n == null) ? '–' : Number(n).toLocaleString('en-US');
 const dmy = n => { n = +n || 0; return n ? (n % 100) + '/' + (Math.floor(n / 100) % 100) + '/' + String(Math.floor(n / 10000)).slice(-2) : ''; };
 const LS = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
+// รายการที่โหลดจากเซิร์ฟเวอร์ เก็บไว้ในเครื่องด้วย เปิดแอปครั้งหน้าขึ้นทันที แล้วค่อยโหลดของใหม่มาแทนเบื้องหลัง
+const PC = { get: k => { try { return JSON.parse(LS.get('qa.c.' + k)); } catch (e) { return null; } }, set: (k, v) => LS.set('qa.c.' + k, JSON.stringify(v)) };
 // เรียก Apps Script: บนเว็บ (GitHub Pages) ใช้ fetch ไปที่ QA_API_URL ใน config.js · ถ้าเปิดผ่าน Apps Script ใช้ google.script.run
 function run(fn, ...a) {
   if (window.google && google.script && google.script.run)
@@ -490,11 +492,11 @@ function askItem(x, adm) {
     (adm ? '<div class="fld"><label for="ans-' + esc(x.id) + '">' + (x.a ? 'แก้คำตอบ' : 'คำตอบ') + '</label><textarea id="ans-' + esc(x.id) + '" rows="2">' + esc(x.a) + '</textarea></div>' +
       '<div class="fld"><label for="kw-' + esc(x.id) + '">คีย์ค้นหา (คั่นด้วย , ) ใช้ให้แชทดึงคำถามนี้มาแนะนำ</label><input id="kw-' + esc(x.id) + '" value="' + esc(x.k || '') + '" placeholder="เช่น ลืมใบสัญญา, ใบสัญญาหาย"></div><div class="br"><button class="btn d" data-del>ลบคำถาม</button><button class="btn" data-ans>ส่งคำตอบ</button></div>' : '') + '</div>';
 }
-let ASKS = null;
+let ASKS = PC.get('asks');
 function drawAsks() { $('al').innerHTML = ASKS.length ? ASKS.map(x => askItem(x)).join('') : '<span class="mut">ยังไม่มีคำถาม</span>'; }
 async function loadAsks() {
   if (ASKS) drawAsks();
-  try { ASKS = JSON.parse(await run('asks')); drawAsks(); }
+  try { ASKS = JSON.parse(await run('asks')); PC.set('asks', ASKS); if (!$('v-ask').classList.contains('hid')) drawAsks(); }
   catch (e) { if (!ASKS) $('al').innerHTML = '<span class="mut">โหลดไม่สำเร็จ: ' + esc(e) + '</span>'; }
 }
 $('af').onsubmit = e => {
@@ -514,17 +516,17 @@ document.querySelectorAll('[data-back]').forEach(b => b.onclick = () => { if ($(
 
 /* ---------- หลังบ้านแอดมิน ---------- */
 // ข้อมูลแต่ละหน้าเก็บไว้ (ADC) เปิดซ้ำขึ้นทันที แล้วค่อยโหลดของใหม่มาแทน
-const ADM = { sub: '' }, ADC = {}, ab = $('adm-b');
+const ADM = { sub: '' }, ADC = PC.get('adc') || {}, ab = $('adm-b');
 $('b-adm').onclick = () => { openOv('adm'); admMenu(); };
 function admMenu() {
   ADM.sub = ''; $('adm-t').textContent = 'หลังบ้าน (แอดมิน)';
   const it = (k, t, s, bd, dis) => '<button class="mi" data-go="' + k + '"' + (dis ? ' disabled' : '') + '><div><b>' + t + '</b><small>' + s + '</small></div>' + (bd ? '<span class="bd">' + bd + '</span>' : '') + '</button>';
-  const wait = L => L ? L.filter(x => !x.a).length : null, w = wait(ADC.aAsks);
+  const wait = L => L ? L.filter(x => !x.a).length : null, w = wait(ADC.aAsks || ASKS);
   ab.innerHTML = '<div class="gt">งานที่ต้องทำ</div><div class="menu">' + it('asks', 'ตอบคำถาม', 'คำถามที่พนักงานถามทิ้งไว้', '<span id="nwait">' + (w == null ? '…' : w + ' รอตอบ') + '</span>') + '</div>' +
     '<div class="gt">จัดการข้อมูล</div><div class="menu">' + it('man', 'คู่มือ', 'สร้าง แก้ไข ติดแท็ก · ทำในรอบถัดไป', '', 1) + it('syn', 'คำพ้อง', 'คำที่พนักงานพิมพ์ แล้วให้หมายถึงอะไร') +
     it('notes', 'คอมเมนต์ต่อรุ่น', 'ข้อความแอดมิน และเวลาซ่อมโดยประมาณ ที่โชว์ในคำตอบ') + it('miss', 'คำที่ค้นไม่เจอ', 'พนักงานพิมพ์แล้วแอปตอบไม่ได้') + '</div>';
   if (w === 0) $('nwait').parentNode.remove();
-  run('aAsks', PIN).then(j => { ADC.aAsks = JSON.parse(j); const e = $('nwait'), n = wait(ADC.aAsks); if (e && !ADM.sub) n ? e.textContent = n + ' รอตอบ' : e.parentNode.remove(); }).catch(() => {});
+  run('aAsks', PIN).then(j => { ADC.aAsks = JSON.parse(j); PC.set('adc', ADC); const e = $('nwait'), n = wait(ADC.aAsks); if (e && !ADM.sub) n ? e.textContent = n + ' รอตอบ' : e.parentNode.remove(); }).catch(() => {});
 }
 ab.addEventListener('click', e => {
   const g = e.target.closest('[data-go]'); if (g && !g.disabled) { ADM.sub = g.dataset.go; ({ asks: admAsks, syn: admSyn, notes: admNotes, miss: admMiss })[ADM.sub](); }
@@ -536,7 +538,7 @@ function page(fn, sub, draw) {
   return refresh(fn, sub, draw);
 }
 function refresh(fn, sub, draw) {
-  return run(fn, PIN).then(j => { ADC[fn] = JSON.parse(j); if (ADM.sub === sub) draw(ADC[fn], false); })
+  return run(fn, PIN).then(j => { ADC[fn] = JSON.parse(j); PC.set('adc', ADC); if (ADM.sub === sub) draw(ADC[fn], false); })
     .catch(e => { if (!ADC[fn] && ADM.sub === sub) ab.innerHTML = '<div class="box">โหลดไม่สำเร็จ: ' + esc(e) + '</div>'; });
 }
 // วาดเฉพาะรายการ ถ้าฟอร์มด้านบนมีอยู่แล้ว (ไม่ล้างช่องที่กำลังพิมพ์)
@@ -642,11 +644,11 @@ function admMiss() {
 }
 
 /* ---------- ตั้งค่า ---------- */
-const sb = $('set-b'); let SETC = null;
+const sb = $('set-b'); let SETC = PC.get('set');
 $('b-set').onclick = () => { openOv('set'); setPage(); };
 async function setPage() {
   if (SETC) drawSet(SETC); else sb.innerHTML = '<div class="box"><span class="mut">กำลังโหลด…</span></div>';
-  try { SETC = JSON.parse(await run('sGet')); if ($('set').classList.contains('on')) drawSet(SETC); } catch (e) { if (!SETC) sb.innerHTML = '<div class="box">โหลดไม่สำเร็จ: ' + esc(e) + '</div>'; }
+  try { SETC = JSON.parse(await run('sGet')); PC.set('set', SETC); if ($('set').classList.contains('on')) drawSet(SETC); } catch (e) { if (!SETC) sb.innerHTML = '<div class="box">โหลดไม่สำเร็จ: ' + esc(e) + '</div>'; }
 }
 function drawSet(S) {
   const c = S.cfg, L = S.last, opt = (a, v) => a.map(x => '<option' + (x == v ? ' selected' : '') + '>' + x + '</option>').join('');
@@ -692,7 +694,7 @@ function verLabel() {
   e.title = old ? 'สคริปต์ใน Apps Script ยังเป็นรุ่นเก่า ต้องวางไฟล์ใหม่แล้ว Deploy (ต้องการ v' + SRV_NEED + ')' : '';
 }
 async function boot() {
-  try { const j = await run('boot'); LS.set('qa.boot', j); setBoot(j); loadData(); }
+  try { const j = await run('boot'); LS.set('qa.boot', j); setBoot(j); loadData(); if (!boot.pre) { boot.pre = 1; setTimeout(() => loadAsks().catch(() => {}), 800); } }   // โหลดรายการคำถามไว้ก่อน เปิดแท็บแล้วขึ้นทันที
   catch (e) { if (!B) $('upd').textContent = 'โหลดข้อมูลไม่สำเร็จ ลองรีเฟรชหน้า'; }
 }
 try { const j = LS.get('qa.boot'); if (j) { setBoot(j); loadData(); } } catch (e) {}
