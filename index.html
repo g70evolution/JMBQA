@@ -20,7 +20,7 @@ a{color:#0B5E4F}
 .hd{background:#0B5E4F;color:#fff;padding:12px 14px 0}
 .hrow{display:flex;align-items:center;gap:8px}
 .ttl{flex:1;min-width:0}
-.ttl b{display:block;font-size:18px}
+.ttl b{display:block;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ttl small{color:#D5ECE6;font-size:12px}
 .ib{width:44px;height:44px;border-radius:22px;border:none;display:flex;align-items:center;justify-content:center;cursor:pointer;background:transparent;color:#fff;padding:0}
 .ib.dk{background:#08463B}
@@ -85,7 +85,7 @@ textarea{resize:vertical}
 .ov{position:fixed;inset:0;display:none;justify-content:center;background:#F3F5F4;z-index:5}
 .ov.on{display:flex}
 .dot{width:10px;height:10px;border-radius:5px;display:inline-block;margin-right:6px}
-.wv{font-size:12px;color:#D5ECE6;white-space:nowrap}
+.wv{font-size:11px;color:#D5ECE6;white-space:nowrap}
 .flash{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%) scale(.9);background:rgba(27,36,32,.92);color:#fff;padding:14px 26px;border-radius:14px;font-size:16px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .12s,transform .12s;z-index:10}
 .flash.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
 .ncs{position:fixed;top:12px;right:12px;display:flex;flex-direction:column;align-items:flex-end;gap:6px;z-index:11;max-width:80%;pointer-events:none}
@@ -99,6 +99,21 @@ textarea{resize:vertical}
 .sugg .sh{font-size:12px;font-weight:600;color:#5A6863}
 .sugg button{text-align:left;background:#E3F1EC;border:none;border-radius:10px;padding:8px 12px;min-height:40px;color:#0B5E4F;cursor:pointer;font-size:14px}
 .faq .qq{font-weight:600}
+.cm{display:flex;flex-direction:column;gap:6px}.cm:empty{display:none}
+.cmh{font-size:12px;font-weight:600;color:#5A6863}
+.cmi{background:#EEF3FB;border:1px solid #D3DEF0;border-radius:8px;padding:8px 10px;font-size:13px;display:flex;flex-direction:column;gap:2px;cursor:pointer;white-space:pre-wrap;word-break:break-word}
+.cmi small{font-size:11px;color:#5A6863;white-space:normal}
+.cmi.pend{opacity:.6}
+.c.tap{cursor:pointer}
+.bs{position:fixed;inset:0;background:rgba(27,36,32,.45);display:none;align-items:flex-end;justify-content:center;z-index:9}
+.bs.on{display:flex}
+.bsb{width:100%;max-width:560px;background:#fff;border-radius:16px 16px 0 0;padding:16px;display:flex;flex-direction:column;gap:10px;box-sizing:border-box;max-height:90%;overflow-y:auto}
+.bsb .bt{font-size:16px;font-weight:700}
+.bsb .bh{font-size:13px;color:#5A6863;text-align:center}
+.bsb .btn{min-height:48px;font-size:16px}
+.bsb .qt{background:#EEF3FB;border:1px solid #D3DEF0;border-radius:8px;padding:8px 10px;font-size:14px;white-space:pre-wrap;word-break:break-word}
+.btn.rd{background:#B42318}
+.wv{line-height:1.25;text-align:right}.wv.old b{color:#F7B267}
 .hid{display:none!important}
 .sr{position:absolute;left:-9999px}
 </style>
@@ -163,13 +178,15 @@ textarea{resize:vertical}
   <div class="pg" id="set-b"></div>
 </div></div>
 
+<div class="bs" id="bs"><div class="bsb" id="bsb" role="dialog" aria-modal="true"></div></div>
 <div class="flash" id="flash" role="status" aria-live="polite"></div>
 <div class="ncs" id="ncs" role="status" aria-live="polite"></div>
 <div class="busy" id="busy" aria-hidden="true"></div>
 
 <script>
 /* ---------- พื้นฐาน ---------- */
-const WEB_VER = '0.09';   // เลขเวอร์ชันหน้าเว็บ เพิ่มทีละ 0.01 ทุกครั้งที่แก้
+const WEB_VER = '0.10';
+const SRV_NEED = '0.06';   // เวอร์ชันสคริปต์ (Code.gs) ที่หน้าเว็บนี้ต้องใช้ ถ้าต่ำกว่านี้ป้ายหัวแอปจะเป็นสีส้ม   // เลขเวอร์ชันหน้าเว็บ เพิ่มทีละ 0.01 ทุกครั้งที่แก้
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const num = n => (n === '' || n == null) ? '–' : Number(n).toLocaleString('en-US');
@@ -216,14 +233,20 @@ document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => tab(b.d
 
 /* ---------- แชท ---------- */
 const chat = $('v-chat');
-function add(html, cls) { const d = document.createElement('div'); d.className = cls || 'c'; d.innerHTML = html; chat.appendChild(d); chat.scrollTop = chat.scrollHeight; return d; }
+function add(html, cls) { const d = document.createElement('div'); d.className = cls || 'c'; d.innerHTML = html; if (d.querySelector('.cm')) d.classList.add('tap'); chat.appendChild(d); chat.scrollTop = chat.scrollHeight; return d; }
 function hello() {
   add('<div>สวัสดีค่ะ พิมพ์ถามได้เลย เช่น</div><div class="chips">' +
     ['จำ oppo a15', 'ซ่อม จอ samsung a12', 'ซ่อม a12'].map(x => '<button class="chip s" data-ask="' + esc(x) + '">' + esc(x) + '</button>').join('') +
     '</div><div class="mut">ขึ้นต้นด้วย "จำ" = ราคาจำนำ, "ซ่อม" = ราคาซ่อม ถ้าไม่ใส่จะแสดงทั้งสองอย่าง</div>');
 }
 chat.addEventListener('click', e => {
-  const b = e.target.closest('[data-ask],[data-more],[data-sym],[data-faq]'); if (!b) return;
+  const b = e.target.closest('[data-ask],[data-more],[data-sym],[data-faq]');
+  if (!b) {   // แตะความเห็น = แก้/ลบ · แตะส่วนอื่นของการ์ดคำตอบ = เพิ่มความเห็น
+    if (e.target.closest('button,a,input,textarea')) return;
+    const ci = e.target.closest('.cmi'); if (ci) return cmtMenu(ci.dataset.id);
+    const c = e.target.closest('.c'), cm = c && c.querySelector('.cm'); if (cm) addMenu(cm);
+    return;
+  }
   if (b.dataset.faq) showFaq(b.dataset.faq);
   else if (b.dataset.ask) ask(b.dataset.ask);
   else if (b.dataset.more) { b.parentNode.querySelectorAll('.r.hid').forEach(x => x.classList.remove('hid')); b.remove(); }
@@ -340,6 +363,7 @@ async function ask(q) {
     wait.remove();
     kinds.forEach((k, i) => {
       const d = out[i];
+      if (d && d.p) d.p.key = m[2]; (d && d.r || []).forEach(r => r.key = m[2]);   // คีย์รุ่น ใช้ผูกความเห็น
       if (k === 'p') add(d && d.p ? pawnCard(d.p, d.notes) : 'ยังไม่มีข้อมูลจำนำของ ' + esc(m[0] + ' ' + m[1]));
       else showRepair(d, m, P);
     });
@@ -356,7 +380,7 @@ function pawnCard(p, notes) {
   const nt = notes.filter(n => !n.topic || /จำนำ|ทั่วไป/.test(n.topic));
   return '<h3>' + esc(p.b + ' ' + p.m) + ' · ราคาจำนำ<span>' + num(p.n) + ' ครั้ง</span></h3>' +
     '<div class="st"><div><span>ล่าสุด</span><b>' + num(p.last) + '</b></div><div><span>ต่ำสุด</span><b>' + num(p.min) + '</b></div><div><span>สูงสุด</span><b>' + num(p.max) + '</b></div><div><span>เฉลี่ย</span><b>' + num(p.avg) + '</b></div></div>' +
-    '<div class="mut" style="margin-top:-6px">ต่ำสุด สูงสุด เฉลี่ย คิดจาก ' + p.list.length + ' ครั้งล่าสุด · ล่าสุด ' + esc(p.ld) + '</div>' + notesHtml(nt) +
+    '<div class="mut" style="margin-top:-6px">ต่ำสุด สูงสุด เฉลี่ย คิดจาก ' + p.list.length + ' ครั้งล่าสุด · ล่าสุด ' + esc(p.ld) + '</div>' + notesHtml(nt) + cmBox('p', p.key, '', p.b + ' ' + p.m + ' · จำนำ') +
     '<div class="ls"><div class="mut" style="font-weight:600">' + p.list.length + ' รายการล่าสุด</div>' +
     rows(p.list, { g: () => '', v: x => num(x.a), t: x => esc([x.fl, x.nt].filter(Boolean).join(' · ') || '–') + (x.st ? ' <span class="mut">(' + esc(x.st) + ')</span>' : '') }, 5) + '</div>';
 }
@@ -380,7 +404,7 @@ function repCard(r, notes, P) {
     '<div class="st"><div><span>ราคาที่ใช้บ่อย</span><b>' + num(r.mode) + '</b></div><div><span>ช่วงราคา</span><b>' + (r.min === '' ? '–' : r.min === r.max ? num(r.min) : num(r.min) + '–' + num(r.max)) + '</b></div><div><span>ทุนที่ใช้บ่อย</span><b>' + num(r.cm) + '</b></div></div>' +
     (dur ? '<div class="mut" style="margin-top:-6px">ใช้เวลาซ่อมประมาณ ' + esc(dur) + '</div>' : '') +
     (r.mode === '' ? '<div class="mut" style="margin-top:-6px">ยังไม่มีราคาของอาการนี้อย่างเดียว ดูราคาจากงานล่าสุดด้านล่าง</div>' : '<div class="mut" style="margin-top:-6px">ราคาล่าสุด ' + num(r.last) + ' เมื่อ ' + esc(r.ld) + '</div>') +
-    '<div class="tg"><span class="ok">ซ่อมผ่าน ' + r.ok + '</span><span class="bk">คืน ' + r.back + '</span><span>แก้งาน ' + r.fix + '</span></div>' + notesHtml(nt) +
+    '<div class="tg"><span class="ok">ซ่อมผ่าน ' + r.ok + '</span><span class="bk">คืน ' + r.back + '</span><span>แก้งาน ' + r.fix + '</span></div>' + notesHtml(nt) + cmBox('r', r.key, r.s, r.b + ' ' + r.m + ' · ' + r.s) +
     '<div class="ls"><div class="mut" style="font-weight:600">ประวัติซ่อม ' + r.list.length + ' งานล่าสุด</div>' +
     rows(r.list, { g: x => x.res !== 'ผ่าน' ? ' g' : '', v: x => x.res === 'คืน' ? '–' : num(x.p), h: 'ผล / หมายเหตุ', c: x => x.c ? num(x.c) : '–', t: x => esc([x.res, x.sy !== r.s ? x.sy : '', x.nt].filter(Boolean).join(' · ')) }, 5) + '</div>';
 }
@@ -397,6 +421,65 @@ function bg(done, job, after, undo) {
   flash(); const n = $('busy'); n.classList.add('on'); bg.n = (bg.n || 0) + 1;
   return job().then(v => { notice(done); after && after(v); }, e => { notice('ไม่สำเร็จ: ' + e, 1); undo && undo(); })
     .finally(() => { if (--bg.n <= 0) n.classList.remove('on'); });
+}
+
+/* ---------- ความเห็นพนักงานในการ์ดคำตอบ ---------- */
+// จำนำผูกกับรุ่น · ซ่อมผูกกับรุ่น + อาการ · แตะการ์ด = เพิ่ม · แตะความเห็น = แก้ไข/ลบ (ขึ้นหน้ายืนยันก่อนทุกครั้ง)
+const ckOf = c => c.k + '|' + c.key + '|' + (c.k === 'p' ? '' : c.s);
+function cmtHtml(ck) {
+  const L = ((B && B.C) || []).filter(c => ckOf(c) === ck); if (!L.length) return '';
+  return '<div class="cmh">ความเห็นจากพนักงาน (' + L.length + ')</div>' + L.map(c => '<div class="cmi' + (c.pend ? ' pend' : '') + '" data-id="' + esc(c.id) + '" role="button" tabindex="0"><span>' + esc(c.t) + '</span><small>' +
+    esc(c.who) + ' · ' + esc(c.d) + (c.pend ? ' · กำลังบันทึก…' : c.e ? ' · แก้ไขแล้ว' : '') + '</small></div>').join('');
+}
+function cmBox(k, key, sym, label) { if (!key) return ''; const ck = k + '|' + key + '|' + (k === 'p' ? '' : sym); return '<div class="cm" data-ck="' + esc(ck) + '" data-cl="' + esc(label) + '">' + cmtHtml(ck) + '</div>'; }
+function cmRedraw() { document.querySelectorAll('.cm').forEach(e => e.innerHTML = cmtHtml(e.dataset.ck)); try { LS.set('qa.boot', JSON.stringify(B)); } catch (e) {} }
+const btn = (t, a, cls) => '<button type="button" class="btn' + (cls ? ' ' + cls : '') + '" data-a="' + a + '">' + t + '</button>';
+let BSA = {};   // ปุ่มในแผ่นล่าง: data-a → ฟังก์ชัน
+function sheet(html, acts) { $('bsb').innerHTML = html; BSA = acts || {}; $('bs').classList.add('on'); const f = $('bsb').querySelector('textarea,input'); if (f) setTimeout(() => f.focus(), 50); }
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('bs').classList.contains('on')) closeBs(); });
+function closeBs() { $('bs').classList.remove('on'); $('bsb').innerHTML = ''; BSA = {}; }
+$('bs').addEventListener('click', e => { if (e.target === $('bs')) return closeBs(); const b = e.target.closest('[data-a]'); if (!b) return; const f = BSA[b.dataset.a]; if (f) f(); else closeBs(); });
+const cmFind = id => ((B && B.C) || []).find(c => c.id === id);
+function addMenu(cm) {
+  const cl = cm.dataset.cl;
+  sheet('<div class="bh">' + esc(cl) + '</div>' + btn('เพิ่มความเห็น', 'add') + btn('ยกเลิก', 'x', 'l'), { add: () => cmtForm(cm.dataset.ck, cl) });
+}
+function cmtForm(ck, cl) {
+  sheet('<div class="bt">เพิ่มความเห็น · ' + esc(cl) + '</div><div class="fld"><label for="cmn">ชื่อ</label><input id="cmn" maxlength="40" placeholder="ชื่อเล่น" value="' + esc(LS.get('qa.name') || '') + '"></div>' +
+    '<div class="fld"><label for="cmt">ความเห็น</label><textarea id="cmt" rows="3" maxlength="1000" placeholder="เช่น ร้านส่งจอใช้เวลา 2 วัน"></textarea></div>' +
+    '<div class="row2">' + btn('ยกเลิก', 'x', 'l') + btn('บันทึกความเห็น', 'save') + '</div>', { save: () => {
+    const n = $('cmn').value.trim(), t = $('cmt').value.trim();
+    if (!n || !t) return notice('ใส่ชื่อและความเห็นก่อนนะคะ', 1);
+    LS.set('qa.name', n); closeBs();
+    const [k, key, s] = ck.split('|'), c = { id: 'tmp' + Date.now(), d: 'เมื่อกี้', who: n, k: k, key: key, s: s, t: t, pend: 1 };
+    B.C = (B.C || []).concat([c]); cmRedraw();
+    bg('บันทึกความเห็นแล้ว', () => run('cAdd', n, k, key, s, t, cl), id => { c.id = id; delete c.pend; cmRedraw(); }, () => { B.C = B.C.filter(x => x !== c); cmRedraw(); });
+  } });
+}
+function cmtMenu(id) {
+  const c = cmFind(id); if (!c) return;
+  if (c.pend) return notice('ความเห็นนี้กำลังบันทึก รอสักครู่นะคะ');
+  sheet('<div class="bh">ความเห็นของ ' + esc(c.who) + ' · ' + esc(c.d) + '</div><div class="qt">' + esc(c.t) + '</div>' + btn('แก้ไข', 'ed') + btn('ลบ', 'del', 'd') + btn('ยกเลิก', 'x', 'l'),
+    { ed: () => cmtEdit(c), del: () => cmtDelAsk(c) });
+}
+function cmtEdit(c) {
+  sheet('<div class="bt">แก้ไขความเห็น</div><div class="fld"><label for="cmt">ความเห็น (ของ ' + esc(c.who) + ')</label><textarea id="cmt" rows="4" maxlength="1000">' + esc(c.t) + '</textarea></div>' +
+    '<div class="row2">' + btn('ยกเลิก', 'x', 'l') + btn('บันทึกการแก้ไข', 'ok') + '</div>', { ok: () => {
+    const t = $('cmt').value.trim(); if (!t) return notice('ยังไม่ได้พิมพ์ความเห็น ถ้าจะลบให้กด "ลบ" แทนนะคะ', 1);
+    if (t === c.t) return closeBs();
+    sheet('<div class="bt">ยืนยันแก้ไขความเห็น?</div><div class="mut">เดิม</div><div class="qt" style="opacity:.7">' + esc(c.t) + '</div><div class="mut">ใหม่</div><div class="qt">' + esc(t) + '</div>' +
+      '<div class="row2">' + btn('กลับไปแก้', 'back', 'l') + btn('ยืนยันแก้ไข', 'go') + '</div>', { back: () => { cmtEdit(c); $('cmt').value = t; }, go: () => {
+      closeBs(); const old = c.t; c.t = t; c.e = 1; cmRedraw();
+      bg('แก้ไขความเห็นแล้ว', () => run('cEdit', c.id, t), null, () => { c.t = old; cmRedraw(); });
+    } });
+  } });
+}
+function cmtDelAsk(c) {
+  sheet('<div class="bt">ยืนยันลบความเห็นนี้?</div><div class="qt">' + esc(c.t) + '</div><div class="mut">' + esc(c.who) + ' · ' + esc(c.d) + '</div>' +
+    '<div class="row2">' + btn('ยกเลิก', 'x', 'l') + btn('ยืนยันลบ', 'go', 'rd') + '</div>', { go: () => {
+    closeBs(); const i = B.C.indexOf(c); B.C = B.C.filter(x => x !== c); cmRedraw();
+    bg('ลบความเห็นแล้ว', () => run('cDel', c.id), null, () => { B.C.splice(Math.max(i, 0), 0, c); cmRedraw(); });
+  } });
 }
 
 /* ---------- ถามทิ้งไว้ ---------- */
@@ -600,13 +683,20 @@ function drawSet(S) {
 }
 
 /* ---------- เริ่มต้น ---------- */
-function setBoot(j) { B = JSON.parse(j); if (!QK.b) quick(); $('upd').textContent = B.last ? 'ข้อมูลอัปเดต ' + B.last : 'ยังไม่มีข้อมูลสรุป'; $('ver').textContent = 'หน้าเว็บ v' + WEB_VER + ' · เซิร์ฟเวอร์ v' + B.v; }
+function setBoot(j) { B = JSON.parse(j); if (!QK.b) quick(); $('upd').textContent = B.last ? 'ข้อมูลอัปเดต ' + B.last : 'ยังไม่มีข้อมูลสรุป'; $('ver').textContent = 'หน้าเว็บ v' + WEB_VER + ' · สคริปต์ v' + B.v; verLabel(); cmRedraw(); }
+// ป้ายหัวแอป: เวอร์ชันหน้าเว็บ + เวอร์ชันสคริปต์ (สคริปต์เก่ากว่าที่ต้องใช้ = สีส้ม เตือนให้ Deploy ใหม่)
+function verLabel() {
+  const v = B && B.v, old = v && parseFloat(v) < parseFloat(SRV_NEED), e = $('wver');
+  e.classList.toggle('old', !!old);
+  e.innerHTML = 'v' + WEB_VER + '<br><b style="font-weight:400">สคริปต์ ' + (v ? 'v' + esc(v) + (old ? ' (เก่า)' : '') : '…') + '</b>';
+  e.title = old ? 'สคริปต์ใน Apps Script ยังเป็นรุ่นเก่า ต้องวางไฟล์ใหม่แล้ว Deploy (ต้องการ v' + SRV_NEED + ')' : '';
+}
 async function boot() {
   try { const j = await run('boot'); LS.set('qa.boot', j); setBoot(j); loadData(); }
   catch (e) { if (!B) $('upd').textContent = 'โหลดข้อมูลไม่สำเร็จ ลองรีเฟรชหน้า'; }
 }
 try { const j = LS.get('qa.boot'); if (j) { setBoot(j); loadData(); } } catch (e) {}
-$('wver').textContent = 'v' + WEB_VER;
+verLabel();
 // กันซูมด้วยสองนิ้วบน iPhone (iPhone ไม่สนค่าใน viewport) · แตะสองครั้งซูมกันด้วย touch-action ใน CSS
 document.addEventListener('gesturestart', e => e.preventDefault());
 quick(); hello(); boot();
