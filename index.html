@@ -84,6 +84,7 @@ textarea{resize:vertical}
 .ov.on{display:flex}
 .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#1B2420;color:#fff;padding:8px 16px;border-radius:20px;font-size:13px;display:none;z-index:9;max-width:90%}
 .dot{width:10px;height:10px;border-radius:5px;display:inline-block;margin-right:6px}
+.wv{font-size:12px;color:#D5ECE6;white-space:nowrap}
 .hid{display:none!important}
 .sr{position:absolute;left:-9999px}
 </style>
@@ -93,6 +94,7 @@ textarea{resize:vertical}
   <div class="hd">
     <div class="hrow">
       <div class="ttl"><b>ถามตอบ จาโมบายคอม</b><small id="upd">กำลังโหลดข้อมูล…</small></div>
+      <span id="wver" class="wv"></span>
       <button class="ib" id="b-adm" aria-label="แอดมิน ตอบคำถาม ทำคู่มือ"><svg aria-hidden="true" width="36" height="36" viewBox="0 0 36 36"><circle cx="18" cy="18" r="18" fill="#E3F1EC"/><circle cx="18" cy="14" r="6" fill="#0B5E4F"/><path d="M7 27.5c1.5-5 6-7.5 11-7.5s9.5 2.5 11 7.5c-3 3-7 4.5-11 4.5s-8-1.5-11-4.5z" fill="#0B5E4F"/></svg></button>
       <button class="ib dk" id="b-set" aria-label="ตั้งค่าแอป"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
     </div>
@@ -150,6 +152,7 @@ textarea{resize:vertical}
 
 <script>
 /* ---------- พื้นฐาน ---------- */
+const WEB_VER = '0.05';   // เลขเวอร์ชันหน้าเว็บ เพิ่มทีละ 0.01 ทุกครั้งที่แก้
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const num = n => (n === '' || n == null) ? '–' : Number(n).toLocaleString('en-US');
@@ -495,12 +498,13 @@ async function setPage() {
 }
 
 /* ---------- เริ่มต้น ---------- */
-function setBoot(j) { B = JSON.parse(j); if (B.np && !PIN) PIN = '-'; /* เซิร์ฟเวอร์ปิดการใส่ PIN ไว้ */ if (!QK.b) quick(); $('upd').textContent = B.last ? 'ข้อมูลอัปเดต ' + B.last : 'ยังไม่มีข้อมูลสรุป'; $('ver').textContent = 'เวอร์ชัน ' + B.v; }
+function setBoot(j) { B = JSON.parse(j); if (B.np && !PIN) PIN = '-'; /* เซิร์ฟเวอร์ปิดการใส่ PIN ไว้ */ if (!QK.b) quick(); $('upd').textContent = B.last ? 'ข้อมูลอัปเดต ' + B.last : 'ยังไม่มีข้อมูลสรุป'; $('ver').textContent = 'หน้าเว็บ v' + WEB_VER + ' · เซิร์ฟเวอร์ v' + B.v; }
 async function boot() {
   try { const j = await run('boot'); LS.set('qa.boot', j); setBoot(j); loadData(); }
   catch (e) { if (!B) $('upd').textContent = 'โหลดข้อมูลไม่สำเร็จ ลองรีเฟรชหน้า'; }
 }
 try { const j = LS.get('qa.boot'); if (j) { setBoot(j); loadData(); } } catch (e) {}
+$('wver').textContent = 'v' + WEB_VER;
 quick(); hello(); boot();
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
