@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ถามตอบ จาโมบาย</title>
+<meta name="theme-color" content="#0B5E4F">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<script src="config.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:'IBM Plex Sans Thai',sans-serif;font-size:14px;line-height:1.5;color:#1B2420;background:#F3F5F4}
+button,input,select,textarea{font-family:inherit;font-size:15px}
+a{color:#0B5E4F}
+.app{width:100%;min-width:0;max-width:640px;margin:0 auto;height:100%;display:flex;flex-direction:column;background:#F3F5F4}
+.hd{background:#0B5E4F;color:#fff;padding:12px 14px 0}
+.hrow{display:flex;align-items:center;gap:8px}
+.ttl{flex:1;min-width:0}
+.ttl b{display:block;font-size:18px}
+.ttl small{color:#D5ECE6;font-size:12px}
+.ib{width:44px;height:44px;border-radius:22px;border:none;display:flex;align-items:center;justify-content:center;cursor:pointer;background:transparent;color:#fff;padding:0}
+.ib.dk{background:#08463B}
+.tabs{display:flex;margin-top:8px}
+.tabs button{flex:1;background:none;border:none;color:#D5ECE6;padding:10px 0;border-bottom:3px solid transparent;cursor:pointer}
+.tabs button.on{color:#fff;font-weight:600;border-color:#fff}
+.body{flex:1;overflow-y:auto;padding:14px 12px;display:flex;flex-direction:column;gap:10px}
+.u{align-self:flex-end;max-width:80%;background:#0B5E4F;color:#fff;padding:8px 14px;border-radius:16px 16px 4px 16px;font-weight:600;word-break:break-word}
+.c{align-self:flex-start;width:94%;background:#fff;border:1px solid #DCE3E0;border-radius:4px 16px 16px 16px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.c h3{margin:0;font-size:16px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.c h3 span{font-size:12px;color:#5A6863;font-weight:400;white-space:nowrap}
+.st{display:flex;gap:6px}
+.st div{flex:1;background:#F3F5F4;border-radius:8px;padding:6px 8px;display:flex;flex-direction:column;min-width:0}
+.st span{font-size:11px;color:#5A6863}
+.st b{font-size:15px}
+.st div:first-child b{font-size:18px}
+.mut{font-size:12px;color:#5A6863}
+.nt{background:#FFF6E5;border:1px solid #F1D9A8;border-radius:8px;padding:8px 10px;font-size:13px;white-space:pre-wrap}
+.nt b{color:#7A4B00}
+.ls .r{display:flex;gap:8px;padding:5px 0;border-top:1px solid #EDF1EF;font-size:13px}
+.ls .r span:nth-child(1){width:62px;color:#5A6863;flex:none}
+.ls .r span:nth-child(2){width:56px;text-align:right;font-weight:600;flex:none}
+.ls .r span:nth-child(3){flex:1;color:#3A4541}
+.ls .r.g{color:#7A8783}
+.tg{display:flex;gap:6px;flex-wrap:wrap;font-size:12px}
+.tg span{padding:2px 8px;border-radius:10px;background:#ECEFEE}
+.tg .ok{background:#E3F1EC;color:#0B5E4F}.tg .bk{background:#F6E7E4;color:#8A2E1F}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{font-size:13px;padding:6px 12px;border-radius:16px;border:1px solid #B9CEC7;background:#fff;color:#0B5E4F;cursor:pointer;min-height:34px}
+.chip.s{border-color:#0B5E4F}
+.ft{background:#fff;border-top:1px solid #DCE3E0;padding:10px 12px 14px;display:flex;flex-direction:column;gap:8px}
+.inr{display:flex;gap:8px;align-items:center}
+.inr input{flex:1;padding:11px 14px;border-radius:22px;border:1px solid #C7D3CF;background:#F7F9F8;min-width:0}
+.snd{background:#0B5E4F}
+.pg{flex:1;overflow-y:auto;padding:14px 12px;display:flex;flex-direction:column;gap:14px}
+.box{background:#fff;border:1px solid #DCE3E0;border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+.gt{font-size:12px;font-weight:600;color:#5A6863;padding-left:4px;margin-bottom:-8px}
+.fld{display:flex;flex-direction:column;gap:4px}
+.fld label{font-size:12px;font-weight:600;color:#5A6863}
+.fld input,.fld textarea,.fld select,.sel{padding:9px 10px;border-radius:8px;border:1px solid #C7D3CF;background:#fff;min-height:44px}
+textarea{resize:vertical}
+.btn{min-height:44px;padding:8px 16px;border-radius:8px;border:none;background:#0B5E4F;color:#fff;font-weight:600;cursor:pointer}
+.btn.l{background:#fff;color:#0B5E4F;border:1px solid #B9CEC7;font-weight:400}
+.btn.d{background:#fff;color:#8A2E1F;border:1px solid #E5C3BC;font-weight:400}
+.btn:disabled{opacity:.5}
+.br{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.mi{display:flex;align-items:center;gap:10px;padding:12px 14px;min-height:44px;border:none;border-top:1px solid #EDF1EF;background:#fff;width:100%;text-align:left;cursor:pointer;color:#1B2420}
+.mi:first-child{border-top:none}
+.mi div{flex:1;display:flex;flex-direction:column}
+.mi b{font-size:15px}.mi small{font-size:12px;color:#5A6863}
+.mi:disabled{opacity:.55;cursor:default}
+.bd{background:#C2410C;color:#fff;font-size:12px;font-weight:700;padding:2px 8px;border-radius:10px}
+.menu{background:#fff;border:1px solid #DCE3E0;border-radius:12px;overflow:hidden}
+.q{display:flex;flex-direction:column;gap:6px;border-top:1px solid #EDF1EF;padding-top:10px}
+.q:first-child{border-top:none;padding-top:0}
+.qh{display:flex;justify-content:space-between;font-size:12px;color:#5A6863;gap:8px}
+.ans{background:#E3F1EC;border-radius:8px;padding:8px 10px;white-space:pre-wrap}
+.wait{color:#C2410C;font-size:12px;font-weight:600}
+.row2{display:flex;gap:8px}.row2>*{flex:1;min-width:0}
+.ov{position:fixed;inset:0;display:none;justify-content:center;background:#F3F5F4;z-index:5}
+.ov.on{display:flex}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#1B2420;color:#fff;padding:8px 16px;border-radius:20px;font-size:13px;display:none;z-index:9;max-width:90%}
+.dot{width:10px;height:10px;border-radius:5px;display:inline-block;margin-right:6px}
+.hid{display:none!important}
+.sr{position:absolute;left:-9999px}
+</style>
+</head>
+<body>
+<div class="app" id="main">
+  <div class="hd">
+    <div class="hrow">
+      <div class="ttl"><b>ถามตอบ จาโมบายคอม</b><small id="upd">กำลังโหลดข้อมูล…</small></div>
+      <button class="ib" id="b-adm" aria-label="แอดมิน ตอบคำถาม ทำคู่มือ"><svg aria-hidden="true" width="36" height="36" viewBox="0 0 36 36"><circle cx="18" cy="18" r="18" fill="#E3F1EC"/><circle cx="18" cy="14" r="6" fill="#0B5E4F"/><path d="M7 27.5c1.5-5 6-7.5 11-7.5s9.5 2.5 11 7.5c-3 3-7 4.5-11 4.5s-8-1.5-11-4.5z" fill="#0B5E4F"/></svg></button>
+      <button class="ib dk" id="b-set" aria-label="ตั้งค่าแอป"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+    </div>
+    <div class="tabs" role="tablist">
+      <button class="on" data-tab="chat">แชท</button>
+      <button data-tab="man">คู่มือ</button>
+      <button data-tab="ask">ถามทิ้งไว้</button>
+    </div>
+  </div>
+
+  <div id="v-chat" class="body" aria-live="polite"></div>
+  <div id="f-chat" class="ft">
+    <div class="chips" id="quick">
+      <button class="chip" data-q="จำ ">จำ …</button>
+      <button class="chip" data-q="ซ่อม จอ ">ซ่อม จอ …</button>
+      <button class="chip" data-q="ซ่อม แบต ">ซ่อม แบต …</button>
+      <button class="chip" data-tabgo="man">คู่มือ</button>
+    </div>
+    <form class="inr" id="qf">
+      <label for="qi" class="sr">พิมพ์คำถาม</label>
+      <input id="qi" autocomplete="off" placeholder="พิมพ์ เช่น จำ oppo a15">
+      <button class="ib snd" aria-label="ส่ง"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+    </form>
+  </div>
+
+  <div id="v-man" class="pg hid">
+    <div class="box"><b>คู่มือ</b><span class="mut">ส่วนคู่มือกำลังทำในรอบถัดไป ระหว่างนี้ถ้ามีเรื่องที่ไม่รู้ ใช้แท็บ "ถามทิ้งไว้" ได้เลย</span></div>
+  </div>
+
+  <div id="v-ask" class="pg hid">
+    <form class="box" id="af">
+      <div class="fld"><label for="an">ชื่อคนถาม</label><input id="an" maxlength="40" placeholder="ชื่อเล่น"></div>
+      <div class="fld"><label for="aq">คำถาม</label><textarea id="aq" rows="3" maxlength="1000" placeholder="พิมพ์ทิ้งไว้ แอดมินจะมาตอบ"></textarea></div>
+      <div class="br"><button class="btn" id="as">ส่งคำถาม</button></div>
+    </form>
+    <div class="gt">คำถามล่าสุด</div>
+    <div class="box" id="al"><span class="mut">กำลังโหลด…</span></div>
+  </div>
+</div>
+
+<!-- หลังบ้านแอดมิน -->
+<div class="ov" id="adm"><div class="app">
+  <div class="hd" style="padding-bottom:12px"><div class="hrow">
+    <button class="ib dk" data-back aria-label="ย้อนกลับ"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+    <div class="ttl"><b id="adm-t">หลังบ้าน (แอดมิน)</b><small>ข้อมูลที่แก้ตรงนี้ มีผลกับคำตอบทันที</small></div>
+  </div></div>
+  <div class="pg" id="adm-b"></div>
+</div></div>
+
+<!-- ตั้งค่า -->
+<div class="ov" id="set"><div class="app">
+  <div class="hd" style="padding-bottom:12px"><div class="hrow">
+    <button class="ib dk" data-back aria-label="ย้อนกลับ"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+    <div class="ttl"><b>ตั้งค่าแอป</b><small id="ver"></small></div>
+  </div></div>
+  <div class="pg" id="set-b"></div>
+</div></div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+/* ---------- พื้นฐาน ---------- */
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const num = n => (n === '' || n == null) ? '–' : Number(n).toLocaleString('en-US');
+const dmy = n => { n = +n || 0; return n ? (n % 100) + '/' + (Math.floor(n / 100) % 100) + '/' + String(Math.floor(n / 10000)).slice(-2) : ''; };
+const LS = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
+// เรียก Apps Script: บนเว็บ (GitHub Pages) ใช้ fetch ไปที่ QA_API_URL ใน config.js · ถ้าเปิดผ่าน Apps Script ใช้ google.script.run
+function run(fn, ...a) {
+  if (window.google && google.script && google.script.run)
+    return new Promise((ok, no) => google.script.run.withSuccessHandler(ok).withFailureHandler(e => no(e && e.message || String(e))).api(fn, a));
+  if (!window.QA_API_URL) return Promise.reject('ยังไม่ได้ตั้งลิงก์ API ใน config.js');
+  return fetch(QA_API_URL, { method: 'POST', body: JSON.stringify({ fn: fn, args: a }), headers: { 'Content-Type': 'text/plain;charset=utf-8' } })
+    .then(r => { if (!r.ok) throw 'เชื่อมต่อไม่สำเร็จ (' + r.status + ')'; return r.json(); }, () => { throw 'ไม่มีอินเทอร์เน็ต หรือเชื่อมต่อไม่ได้'; })
+    .then(j => { if (!j.ok) throw j.e; return j.v; });
+}
+// เก็บข้อมูลสรุปทั้งก้อนไว้ในเครื่อง (IndexedDB) ค้นได้ทันทีไม่ต้องรอเซิร์ฟเวอร์ โหลดใหม่เมื่อข้อมูลอัปเดต
+const IDB = {
+  db: null,
+  open() { return this.db || (this.db = new Promise((ok, no) => { const r = indexedDB.open('jmbqa', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); })); },
+  async get(k) { const d = await this.open(); return new Promise(ok => { const q = d.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => ok(q.result); q.onerror = () => ok(null); }); },
+  async set(k, v) { const d = await this.open(); return new Promise(ok => { const t = d.transaction('kv', 'readwrite'); t.objectStore('kv').put(v, k); t.oncomplete = t.onerror = () => ok(); }); }
+};
+let DATA = null;   // { dv, P: {คีย์: สรุปจำนำ}, R: {คีย์: [สรุปซ่อมแต่ละอาการ]} }
+async function loadData() {
+  if (!B) return;
+  try { if (!DATA) { const c = await IDB.get('data'); if (c) DATA = c; } } catch (e) {}
+  if (DATA && DATA.dv === B.dv) return;
+  try { const j = JSON.parse(await run('all')); j.dv = B.dv; DATA = j; IDB.set('data', j).catch(() => {}); } catch (e) {}
+}
+function notesFor(key) { return (B.N || []).filter(n => n.all ? key.indexOf(n.k) === 0 : n.k === key); }
+async function getInfo(kind, key) {   // ใช้ข้อมูลในเครื่องถ้ามี ไม่มีค่อยถามเซิร์ฟเวอร์
+  if (DATA && DATA.dv === B.dv) return kind === 'p' ? { p: DATA.P[key], notes: notesFor(key) } : { r: DATA.R[key] || [], notes: notesFor(key) };
+  return JSON.parse(await run('get', kind, key, ''));
+}
+let tt;
+function toast(t) { const e = $('toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(tt); tt = setTimeout(() => e.style.display = 'none', 2600); }
+let B = null;   // ข้อมูลตั้งต้น { I: ดัชนีรุ่น, Y: คำพ้อง, S: อาการ, last, cfg }
+
+/* ---------- แท็บ ---------- */
+function tab(t) {
+  document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
+  $('v-chat').classList.toggle('hid', t !== 'chat'); $('f-chat').classList.toggle('hid', t !== 'chat');
+  $('v-man').classList.toggle('hid', t !== 'man'); $('v-ask').classList.toggle('hid', t !== 'ask');
+  if (t === 'ask') loadAsks();
+}
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => tab(b.dataset.tab));
+
+/* ---------- แชท ---------- */
+const chat = $('v-chat');
+function add(html, cls) { const d = document.createElement('div'); d.className = cls || 'c'; d.innerHTML = html; chat.appendChild(d); chat.scrollTop = chat.scrollHeight; return d; }
+function hello() {
+  add('<div>สวัสดีค่ะ พิมพ์ถามได้เลย เช่น</div><div class="chips">' +
+    ['จำ oppo a15', 'ซ่อม จอ samsung a12', 'ซ่อม a12'].map(x => '<button class="chip s" data-ask="' + esc(x) + '">' + esc(x) + '</button>').join('') +
+    '</div><div class="mut">ขึ้นต้นด้วย "จำ" = ราคาจำนำ, "ซ่อม" = ราคาซ่อม ถ้าไม่ใส่จะแสดงทั้งสองอย่าง</div>');
+}
+chat.addEventListener('click', e => {
+  const b = e.target.closest('[data-ask],[data-more],[data-sym]'); if (!b) return;
+  if (b.dataset.ask) ask(b.dataset.ask);
+  else if (b.dataset.more) { b.parentNode.querySelectorAll('.r.hid').forEach(x => x.classList.remove('hid')); b.remove(); }
+  else if (b.dataset.sym) { const d = SYMD[b.dataset.sym]; if (d) add(repCard(d.r, d.notes, d.q)); }
+});
+$('quick').addEventListener('click', e => {
+  const b = e.target.closest('.chip'); if (!b) return;
+  if (b.dataset.tabgo) return tab(b.dataset.tabgo);
+  $('qi').value = b.dataset.q; $('qi').focus();
+});
+$('qf').onsubmit = e => { e.preventDefault(); const q = $('qi').value.trim(); if (q) { $('qi').value = ''; ask(q); } };
+
+// แยกคำถาม → ประเภท (p จำนำ / r ซ่อม) + อาการ + ข้อความรุ่น
+const isLat = w => /[A-Za-z0-9]/.test(w);
+function parse(q) {
+  let t = ' ' + q.toUpperCase().replace(/\s+/g, ' ').trim() + ' ', kind = '', sym = '';
+  const W = [['จำนำ', 'จำนำ', 'คำสั่ง'], ['จำ', 'จำนำ', 'คำสั่ง'], ['ซ่อม', 'ซ่อม', 'คำสั่ง']].concat(B.Y)
+    .map(x => [String(x[0]).toUpperCase(), String(x[1]), String(x[2] || '')]).sort((a, b) => b[0].length - a[0].length);
+  for (const [w, m, ty] of W) {
+    if (!w) continue;
+    const re = isLat(w) ? new RegExp('(^|[^A-Z0-9])' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?=[^A-Z0-9]|$)') : null;
+    const hit = re ? re.test(t) : t.indexOf(w) >= 0; if (!hit) continue;
+    const isCmd = /คำสั่ง/.test(ty) || /^(จำนำ|ซ่อม)$/.test(m) && !ty;
+    if (isCmd) { if (!kind) kind = /ซ่อม/.test(m) ? 'r' : 'p'; t = re ? t.replace(re, '$1 ') : t.replace(w, ' '); }
+    else if (/อาการ/.test(ty)) { if (!sym) sym = m; t = re ? t.replace(re, '$1 ') : t.replace(w, ' '); }
+    else t = re ? t.replace(re, '$1 ' + m.toUpperCase() + ' ') : t.replace(w, ' ' + m.toUpperCase() + ' ');
+  }
+  // อาการที่พิมพ์ตรงชื่อ (ยาวก่อน)
+  if (!sym) for (const s of B.S.slice().sort((a, b) => b.length - a.length)) { const S = s.toUpperCase(); if (S && t.indexOf(S) >= 0) { sym = s; t = t.replace(S, ' '); break; } }
+  const toks = t.split(' ').filter(Boolean);
+  const thai = toks.filter(w => !isLat(w)).join(' ');   // คำไทยที่เหลือ (อาจเป็นอาการแบบย่อ)
+  const mtxt = toks.filter(isLat).join('').replace(/[^A-Z0-9ก-๙]/g, '');
+  return { kind, sym, thai, mtxt };
+}
+function findModels(mtxt, kind) {
+  if (!mtxt) return [];
+  const ok = r => !kind || (kind === 'p' ? r[3] > 0 : r[4] > 0);
+  const I = B.I.filter(ok), ex = I.filter(r => r[2] === mtxt); if (ex.length) return ex;
+  for (const f of [r => r[2].endsWith(mtxt), r => r[2].startsWith(mtxt), r => r[2].indexOf(mtxt) >= 0]) { const m = I.filter(f); if (m.length) return m.slice(0, 10); }
+  return [];
+}
+async function ask(q) {
+  add(esc(q), 'u');
+  if (!B) { add('ข้อมูลยังโหลดไม่เสร็จ รอสักครู่แล้วลองใหม่นะคะ'); return; }
+  const P = parse(q), M = findModels(P.mtxt, P.kind);
+  if (!P.mtxt) { add('ยังไม่รู้ว่าถามรุ่นไหนค่ะ ลองพิมพ์ยี่ห้อกับรุ่น เช่น <b>' + (P.kind === 'r' ? 'ซ่อม จอ samsung a12' : 'จำ oppo a15') + '</b>'); return; }
+  if (!M.length) {
+    run('miss', q).catch(() => {});
+    add('ไม่พบรุ่น <b>' + esc(P.mtxt) + '</b>' + (P.kind ? (P.kind === 'p' ? ' ในข้อมูลจำนำ' : ' ในข้อมูลซ่อม') : '') +
+      '<div class="mut">ลองพิมพ์แค่รุ่น เช่น a15 หรือถามแอดมินในแท็บ "ถามทิ้งไว้" ได้ค่ะ</div>'); return;
+  }
+  if (M.length > 1) {
+    add('เจอหลายรุ่น เลือกรุ่นที่ต้องการค่ะ<div class="chips">' + M.map(r => '<button class="chip s" data-ask="' +
+      esc(((P.kind === 'p' ? 'จำ ' : P.kind === 'r' ? 'ซ่อม ' : '') + (P.sym ? P.sym + ' ' : P.thai ? P.thai + ' ' : '') + r[0] + ' ' + r[1]).toLowerCase()) + '">' + esc(r[0] + ' ' + r[1]) + '</button>').join('') + '</div>');
+    return;
+  }
+  const m = M[0], wait = add('<span class="mut">กำลังค้นข้อมูล ' + esc(m[0] + ' ' + m[1]) + '…</span>');
+  try {
+    const kinds = P.kind ? [P.kind] : [m[3] ? 'p' : '', m[4] ? 'r' : ''].filter(Boolean);
+    const out = await Promise.all(kinds.map(k => getInfo(k, m[2])));
+    wait.remove();
+    kinds.forEach((k, i) => {
+      const d = out[i];
+      if (k === 'p') add(d && d.p ? pawnCard(d.p, d.notes) : 'ยังไม่มีข้อมูลจำนำของ ' + esc(m[0] + ' ' + m[1]));
+      else showRepair(d, m, P);
+    });
+  } catch (e) { wait.innerHTML = 'โหลดข้อมูลไม่สำเร็จ: ' + esc(e) + ' ลองใหม่อีกครั้งนะคะ'; }
+}
+function notesHtml(notes) { return notes.map(n => '<div class="nt"><b>คอมเมนต์แอดมิน' + (n.sym ? ' (' + esc(n.sym) + ')' : '') + ': </b>' + esc(n.t) + '</div>').join(''); }
+function rows(list, f, show) {
+  return list.map((x, i) => '<div class="r' + (i >= show ? ' hid' : '') + f.g(x) + '"><span>' + dmy(x.d) + '</span><span>' + f.v(x) + '</span><span>' + f.t(x) + '</span></div>').join('') +
+    (list.length > show ? '<button class="chip" data-more="1">ดูอีก ' + (list.length - show) + ' รายการ</button>' : '');
+}
+function pawnCard(p, notes) {
+  const nt = notes.filter(n => !n.topic || /จำนำ|ทั่วไป/.test(n.topic));
+  return '<h3>' + esc(p.b + ' ' + p.m) + ' · ราคาจำนำ<span>' + num(p.n) + ' ครั้ง</span></h3>' +
+    '<div class="st"><div><span>ล่าสุด</span><b>' + num(p.last) + '</b></div><div><span>ต่ำสุด</span><b>' + num(p.min) + '</b></div><div><span>สูงสุด</span><b>' + num(p.max) + '</b></div><div><span>เฉลี่ย</span><b>' + num(p.avg) + '</b></div></div>' +
+    '<div class="mut" style="margin-top:-6px">ต่ำสุด สูงสุด เฉลี่ย คิดจาก ' + p.list.length + ' ครั้งล่าสุด · ล่าสุด ' + esc(p.ld) + '</div>' + notesHtml(nt) +
+    '<div class="ls"><div class="mut" style="font-weight:600">' + p.list.length + ' รายการล่าสุด</div>' +
+    rows(p.list, { g: () => '', v: x => num(x.a), t: x => esc([x.fl, x.nt].filter(Boolean).join(' · ') || '–') + (x.st ? ' <span class="mut">(' + esc(x.st) + ')</span>' : '') }, 5) + '</div>';
+}
+let SYMD = {};
+function showRepair(d, m, P) {
+  const R = (d && d.r) || [], name = m[0] + ' ' + m[1];
+  if (!R.length) { add('ยังไม่มีข้อมูลซ่อมของ ' + esc(name)); return; }
+  let sym = P.sym;
+  if (!sym && P.thai) { const c = R.filter(r => r.s.indexOf(P.thai) >= 0 || P.thai.indexOf(r.s) >= 0); if (c.length === 1) sym = c[0].s; }
+  const one = sym ? R.find(r => r.s === sym) : null;
+  if (one) { add(repCard(one, d.notes, P)); return; }
+  if (sym) add('ยังไม่เคยซ่อม <b>' + esc(sym) + '</b> ของ ' + esc(name) + ' ค่ะ อาการที่เคยซ่อมมีตามนี้');
+  const key = m[2] + '|'; R.forEach(r => SYMD[key + r.s] = { r: r, notes: d.notes, q: P });
+  add('<h3>' + esc(name) + ' · อาการที่เคยซ่อม<span>แตะเพื่อดูรายละเอียด</span></h3><div class="chips">' +
+    R.sort((a, b) => (b.ok + b.back) - (a.ok + a.back)).map(r => '<button class="chip s" data-sym="' + esc(key + r.s) + '">' + esc(r.s) + (r.mode !== '' ? ' ' + num(r.mode) : '') + '</button>').join('') + '</div>' + notesHtml(d.notes.filter(n => !n.sym && (!n.topic || /ซ่อม|ทั่วไป/.test(n.topic)))));
+}
+function repCard(r, notes, P) {
+  const nt = notes.filter(n => (!n.topic || /ซ่อม|ทั่วไป/.test(n.topic)) && (!n.sym || n.sym === r.s));
+  const dur = (nt.find(n => n.dur && n.sym === r.s) || nt.find(n => n.dur && !n.sym) || {}).dur;
+  return '<h3>' + esc(r.b + ' ' + r.m + ' · ' + r.s) + '<span>' + (r.ok + r.back + r.fix) + ' งาน</span></h3>' +
+    '<div class="st"><div><span>ราคาที่ใช้บ่อย</span><b>' + num(r.mode) + '</b></div><div><span>ช่วงราคา</span><b>' + (r.min === '' ? '–' : r.min === r.max ? num(r.min) : num(r.min) + '–' + num(r.max)) + '</b></div><div><span>ใช้เวลาประมาณ</span><b>' + esc(dur || '–') + '</b></div></div>' +
+    (r.mode === '' ? '<div class="mut" style="margin-top:-6px">ยังไม่มีราคาของอาการนี้อย่างเดียว ดูราคาจากงานล่าสุดด้านล่าง</div>' : '<div class="mut" style="margin-top:-6px">ราคาล่าสุด ' + num(r.last) + ' เมื่อ ' + esc(r.ld) + '</div>') +
+    '<div class="tg"><span class="ok">ซ่อมผ่าน ' + r.ok + '</span><span class="bk">คืน ' + r.back + '</span><span>แก้งาน ' + r.fix + '</span></div>' + notesHtml(nt) +
+    '<div class="ls"><div class="mut" style="font-weight:600">ประวัติซ่อม ' + r.list.length + ' งานล่าสุด</div>' +
+    rows(r.list, { g: x => x.res !== 'ผ่าน' ? ' g' : '', v: x => x.res === 'คืน' ? '–' : num(x.p), t: x => esc([x.res, x.sy !== r.s ? x.sy : '', x.nt].filter(Boolean).join(' · ')) }, 5) + '</div>';
+}
+
+/* ---------- ถามทิ้งไว้ ---------- */
+$('an').value = LS.get('qa.name') || '';
+function askItem(x, adm) {
+  return '<div class="q" data-id="' + esc(x.id) + '"><div class="qh"><span>' + esc(x.who) + '</span><span>' + esc(x.d) + '</span></div><div>' + esc(x.q) + '</div>' +
+    (x.a ? '<div class="ans">' + esc(x.a) + '<div class="mut">— ' + esc(x.by) + ' ' + esc(x.ad) + '</div></div>' : '<span class="wait">รอแอดมินตอบ</span>') +
+    (adm ? '<div class="fld"><label for="ans-' + esc(x.id) + '">' + (x.a ? 'แก้คำตอบ' : 'คำตอบ') + '</label><textarea id="ans-' + esc(x.id) + '" rows="2">' + esc(x.a) + '</textarea></div><div class="br"><button class="btn d" data-del>ลบคำถาม</button><button class="btn" data-ans>ส่งคำตอบ</button></div>' : '') + '</div>';
+}
+async function loadAsks() {
+  try { const L = JSON.parse(await run('asks')); $('al').innerHTML = L.length ? L.map(x => askItem(x)).join('') : '<span class="mut">ยังไม่มีคำถาม</span>'; }
+  catch (e) { $('al').innerHTML = '<span class="mut">โหลดไม่สำเร็จ: ' + esc(e) + '</span>'; }
+}
+$('af').onsubmit = async e => {
+  e.preventDefault(); const n = $('an').value.trim(), q = $('aq').value.trim();
+  if (!n || !q) return toast('ใส่ชื่อและคำถามก่อนนะคะ');
+  LS.set('qa.name', n); $('as').disabled = true;
+  try { await run('ask', n, q); $('aq').value = ''; toast('ส่งคำถามแล้ว'); loadAsks(); } catch (er) { toast('ส่งไม่สำเร็จ: ' + er); }
+  $('as').disabled = false;
+};
+
+/* ---------- PIN ---------- */
+let PIN = '';
+function pinForm(el, done) {
+  el.innerHTML = '<form class="box" id="pf"><div class="fld"><label for="pin">ใส่ PIN เจ้าของร้าน</label><input id="pin" type="password" inputmode="numeric" autocomplete="off"></div><div class="br"><button class="btn">เข้าใช้</button></div></form>';
+  $('pin').focus();
+  $('pf').onsubmit = async e => {
+    e.preventDefault(); const p = $('pin').value.trim();
+    try { await run('login', p); PIN = p; done(); } catch (er) { toast(er); $('pin').value = ''; }
+  };
+}
+function openOv(id) { $(id).classList.add('on'); }
+function closeOv() { document.querySelectorAll('.ov').forEach(o => o.classList.remove('on')); }
+// ปุ่มย้อนกลับ: อยู่ในหน้าย่อยของแอดมิน → กลับเมนูแอดมิน, นอกนั้นกลับหน้าแชท
+document.querySelectorAll('[data-back]').forEach(b => b.onclick = () => { if ($('adm').classList.contains('on') && ADM.sub && PIN) admMenu(); else closeOv(); });
+
+/* ---------- หลังบ้านแอดมิน ---------- */
+const ADM = { sub: '' }, ab = $('adm-b');
+$('b-adm').onclick = () => { openOv('adm'); ADM.sub = ''; $('adm-t').textContent = 'หลังบ้าน (แอดมิน)'; PIN ? admMenu() : pinForm(ab, admMenu); };
+async function admMenu() {
+  ADM.sub = ''; $('adm-t').textContent = 'หลังบ้าน (แอดมิน)';
+  const it = (k, t, s, bd, dis) => '<button class="mi" data-go="' + k + '"' + (dis ? ' disabled' : '') + '><div><b>' + t + '</b><small>' + s + '</small></div>' + (bd ? '<span class="bd">' + bd + '</span>' : '') + '</button>';
+  ab.innerHTML = '<div class="gt">งานที่ต้องทำ</div><div class="menu">' + it('asks', 'ตอบคำถาม', 'คำถามที่พนักงานถามทิ้งไว้', '<span id="nwait">…</span>') + '</div>' +
+    '<div class="gt">จัดการข้อมูล</div><div class="menu">' + it('man', 'คู่มือ', 'สร้าง แก้ไข ติดแท็ก · ทำในรอบถัดไป', '', 1) + it('syn', 'คำพ้อง', 'คำที่พนักงานพิมพ์ แล้วให้หมายถึงอะไร') +
+    it('notes', 'คอมเมนต์ต่อรุ่น', 'ข้อความแอดมิน และเวลาซ่อมโดยประมาณ ที่โชว์ในคำตอบ') + it('miss', 'คำที่ค้นไม่เจอ', 'พนักงานพิมพ์แล้วแอปตอบไม่ได้') + '</div>';
+  try { const L = JSON.parse(await run('aAsks', PIN)), n = L.filter(x => !x.a).length; ADM.asks = L; const e = $('nwait'); if (e) n ? e.textContent = n + ' รอตอบ' : e.parentNode.remove(); } catch (e) {}
+}
+ab.addEventListener('click', async e => {
+  const g = e.target.closest('[data-go]'); if (g && !g.disabled) { ADM.sub = g.dataset.go; return ({ asks: admAsks, syn: admSyn, notes: admNotes, miss: admMiss })[ADM.sub](); }
+});
+async function load(fn, ...a) { ab.innerHTML = '<span class="mut">กำลังโหลด…</span>'; try { return JSON.parse(await run(fn, PIN, ...a)); } catch (e) { ab.innerHTML = '<div class="box">โหลดไม่สำเร็จ: ' + esc(e) + '</div>'; throw e; } }
+async function admAsks() {
+  $('adm-t').textContent = 'ตอบคำถาม';
+  const L = await load('aAsks'); L.sort((a, b) => (a.a ? 1 : 0) - (b.a ? 1 : 0));
+  ab.innerHTML = '<div class="box" id="aqs">' + (L.length ? L.map(x => askItem(x, 1)).join('') : '<span class="mut">ยังไม่มีคำถาม</span>') + '</div>';
+  $('aqs').onclick = async ev => {
+    const q = ev.target.closest('.q'), b = ev.target.closest('button'); if (!q || !b) return; const id = q.dataset.id;
+    b.disabled = true;
+    try {
+      if (b.hasAttribute('data-ans')) { await run('aAnswer', PIN, id, $('ans-' + id).value, LS.get('qa.name') || 'แอดมิน'); toast('ตอบแล้ว'); admAsks(); }
+      else if (b.dataset.sure) { await run('aAskDel', PIN, id); toast('ลบแล้ว'); q.remove(); }
+      else { b.dataset.sure = 1; b.textContent = 'กดอีกครั้งเพื่อลบ'; b.disabled = false; }
+    } catch (er) { toast(er); b.disabled = false; }
+  };
+}
+async function admSyn() {
+  $('adm-t').textContent = 'คำพ้อง';
+  const L = await load('aSyn');
+  ab.innerHTML = '<form class="box" id="sf"><b>เพิ่มหรือแก้คำพ้อง</b><div class="row2"><div class="fld"><label for="sw">คำที่พิมพ์</label><input id="sw" placeholder="เช่น จอ"></div><div class="fld"><label for="sm">หมายถึง</label><input id="sm" placeholder="เช่น เปลี่ยนจอ"></div></div>' +
+    '<div class="fld"><label for="st">ชนิด</label><select id="st"><option>อาการ</option><option>ยี่ห้อ</option><option>รุ่น</option><option>คำสั่ง</option></select></div><span class="mut">ชนิด "คำสั่ง" ใช้ความหมาย จำนำ หรือ ซ่อม · ถ้าคำซ้ำของเดิม จะแก้ของเดิม</span><div class="br"><button class="btn">บันทึก</button></div></form>' +
+    '<div class="box" id="sl">' + (L.length ? L.map(x => '<div class="q" data-row="' + x.row + '" data-w="' + esc(x.w) + '"><div class="qh"><span><b style="color:#1B2420">' + esc(x.w) + '</b> → ' + esc(x.m) + '</span><span>' + esc(x.t) + '</span></div><div class="br"><button class="btn l" data-ed>แก้</button><button class="btn d" data-del>ลบ</button></div></div>').join('') : '<span class="mut">ยังไม่มีคำพ้อง</span>') + '</div>';
+  $('sf').onsubmit = async ev => { ev.preventDefault(); try { await run('aSynSave', PIN, $('sw').value, $('sm').value, $('st').value); toast('บันทึกแล้ว'); B = null; boot(); admSyn(); } catch (er) { toast(er); } };
+  $('sl').onclick = async ev => {
+    const q = ev.target.closest('.q'), b = ev.target.closest('button'); if (!q || !b) return; const x = L.find(y => y.row == q.dataset.row);
+    if (b.hasAttribute('data-ed')) { $('sw').value = x.w; $('sm').value = x.m; $('st').value = x.t || 'อาการ'; $('sw').focus(); return; }
+    if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'กดอีกครั้งเพื่อลบ'; return; }
+    try { await run('aSynDel', PIN, x.row, x.w); toast('ลบแล้ว'); boot(); admSyn(); } catch (er) { toast(er); }
+  };
+}
+async function admNotes(pre) {
+  $('adm-t').textContent = 'คอมเมนต์ต่อรุ่น';
+  const L = await load('aNotes'); let ed = null;
+  ab.innerHTML = '<form class="box" id="nf"><b id="nft">เพิ่มคอมเมนต์</b><div class="row2"><div class="fld"><label for="nb">ยี่ห้อ</label><input id="nb" placeholder="OPPO"></div><div class="fld"><label for="nm">รุ่น (ว่าง = ทั้งยี่ห้อ)</label><input id="nm" placeholder="A15"></div></div>' +
+    '<div class="row2"><div class="fld"><label for="ntp">เรื่อง</label><select id="ntp"><option>ทั่วไป</option><option>จำนำ</option><option>ซ่อม</option></select></div><div class="fld"><label for="nsy">อาการ (ถ้ามี)</label><input id="nsy" list="syms" placeholder="เปลี่ยนจอ"></div></div>' +
+    '<datalist id="syms">' + (B ? B.S.map(s => '<option value="' + esc(s) + '">').join('') : '') + '</datalist>' +
+    '<div class="fld"><label for="ntx">ข้อความ</label><textarea id="ntx" rows="3"></textarea></div><div class="fld"><label for="ndu">เวลาซ่อมโดยประมาณ (ถ้ามี)</label><input id="ndu" placeholder="เช่น 1 ชม."></div>' +
+    '<div class="br"><button type="button" class="btn l hid" id="ncx">ยกเลิกแก้</button><button class="btn">บันทึก</button></div></form>' +
+    '<div class="box" id="nl">' + (L.length ? L.map(x => '<div class="q" data-row="' + x.row + '"><div class="qh"><span><b style="color:#1B2420">' + esc(x.b + ' ' + (x.m || '(ทั้งยี่ห้อ)')) + '</b> · ' + esc(x.topic) + (x.sym ? ' · ' + esc(x.sym) : '') + '</span><span>' + esc(x.d) + '</span></div><div style="white-space:pre-wrap">' + esc(x.t) + '</div>' + (x.dur ? '<span class="mut">เวลาซ่อม ' + esc(x.dur) + '</span>' : '') + '<div class="br"><button class="btn l" data-ed>แก้</button><button class="btn d" data-del>ลบ</button></div></div>').join('') : '<span class="mut">ยังไม่มีคอมเมนต์</span>') + '</div>';
+  const set = x => { ed = x; $('nb').value = x ? x.b : ''; $('nm').value = x ? x.m : ''; $('ntp').value = x ? x.topic || 'ทั่วไป' : 'ทั่วไป'; $('nsy').value = x ? x.sym : ''; $('ntx').value = x ? x.t : ''; $('ndu').value = x ? x.dur : ''; $('nft').textContent = x ? 'แก้คอมเมนต์' : 'เพิ่มคอมเมนต์'; $('ncx').classList.toggle('hid', !x); };
+  $('ncx').onclick = () => set(null);
+  $('nf').onsubmit = async ev => {
+    ev.preventDefault();
+    try { await run('aNoteSave', PIN, ed ? ed.row : 0, ed ? ed.t : '', { b: $('nb').value, m: $('nm').value, topic: $('ntp').value, sym: $('nsy').value, t: $('ntx').value, dur: $('ndu').value }); toast('บันทึกแล้ว'); boot(); admNotes(); } catch (er) { toast(er); }
+  };
+  $('nl').onclick = async ev => {
+    const q = ev.target.closest('.q'), b = ev.target.closest('button'); if (!q || !b) return; const x = L.find(y => y.row == q.dataset.row);
+    if (b.hasAttribute('data-ed')) { set(x); ab.scrollTop = 0; return; }
+    if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'กดอีกครั้งเพื่อลบ'; return; }
+    try { await run('aNoteDel', PIN, x.row, x.t); toast('ลบแล้ว'); boot(); admNotes(); } catch (er) { toast(er); }
+  };
+}
+async function admMiss() {
+  $('adm-t').textContent = 'คำที่ค้นไม่เจอ';
+  const L = await load('aMiss');
+  ab.innerHTML = '<div class="box"><span class="mut">คำที่ควรเพิ่มเป็นคำพ้อง กด "เพิ่มคำพ้อง" แล้วกรอกความหมาย · คำที่จัดการแล้วกดลบออกได้</span></div><div class="box" id="ml">' +
+    (L.length ? L.map(x => '<div class="q" data-row="' + x.row + '"><div class="qh"><span><b style="color:#1B2420">' + esc(x.q) + '</b></span><span>' + x.n + ' ครั้ง · ' + esc(x.d) + '</span></div><div class="br"><button class="btn l" data-syn>เพิ่มคำพ้อง</button><button class="btn d" data-del>ลบ</button></div></div>').join('') : '<span class="mut">ยังไม่มีคำที่ค้นไม่เจอ</span>') + '</div>';
+  $('ml').onclick = async ev => {
+    const q = ev.target.closest('.q'), b = ev.target.closest('button'); if (!q || !b) return; const x = L.find(y => y.row == q.dataset.row);
+    if (b.hasAttribute('data-syn')) { ADM.sub = 'syn'; await admSyn(); $('sw').value = x.q; $('sm').focus(); return; }
+    try { await run('aMissDel', PIN, x.row, x.q); q.remove(); } catch (er) { toast(er); }
+  };
+}
+
+/* ---------- ตั้งค่า ---------- */
+const sb = $('set-b');
+$('b-set').onclick = () => { openOv('set'); setPage(); };
+async function setPage() {
+  sb.innerHTML = '<span class="mut">กำลังโหลด…</span>';
+  let S; try { S = JSON.parse(await run('sGet')); } catch (e) { sb.innerHTML = '<div class="box">โหลดไม่สำเร็จ: ' + esc(e) + '</div>'; return; }
+  const c = S.cfg, L = S.last, opt = (a, v) => a.map(x => '<option' + (x == v ? ' selected' : '') + '>' + x + '</option>').join('');
+  const hrs = Array.from({ length: 24 }, (_, i) => i);
+  sb.innerHTML = '<div class="box hid" id="spinb"><div class="fld"><label for="spin">ใส่ PIN เจ้าของร้าน แล้วกดปุ่มอีกครั้ง</label><input id="spin" type="password" inputmode="numeric" autocomplete="off"></div></div>' +
+    '<div class="gt">อัปเดตข้อมูล</div><div class="box">' +
+    (L ? '<div><span class="dot" style="background:' + (L.ok ? '#1F8A4C' : '#C2410C') + '"></span>อัปเดตล่าสุด ' + esc(L.d) + ' · ' + (L.ok ? 'สำเร็จ' : 'ผิดพลาด: ' + esc(L.err)) + '</div>' : '<div>ยังไม่เคยอัปเดต</div>') +
+    '<div class="fld"><label for="sh">เวลาอัปเดตอัตโนมัติ (ทุกวัน)</label><select id="sh">' + hrs.map(h => '<option value="' + h + '"' + (h == c.hour ? ' selected' : '') + '>' + String(h).padStart(2, '0') + ':00</option>').join('') + '</select></div>' +
+    '<button class="btn" id="srun">อัปเดตข้อมูลตอนนี้</button><span class="mut" style="margin-top:-4px">ใช้เวลาประมาณ 1 นาที ระหว่างนั้นแอปยังใช้ข้อมูลเดิมได้</span>' +
+    '<button class="chip" id="slog" style="align-self:flex-start">ดูบันทึกการรัน</button><div id="slogb"></div></div>' +
+    '<div class="gt">คำตอบ</div><div class="box"><div class="row2"><div class="fld"><label for="spk">จำนำ แสดงกี่รายการล่าสุด</label><select id="spk">' + opt([5, 10, 15, 20], c.pk) + '</select></div>' +
+    '<div class="fld"><label for="srk">ซ่อม แสดงกี่งานล่าสุด</label><select id="srk">' + opt([3, 5, 10, 15], c.rk) + '</select></div></div></div>' +
+    '<div class="br"><button class="btn" id="ssave">บันทึกการตั้งค่า</button></div>' +
+    '<div class="box"><a href="' + esc(S.url) + '" target="_blank" rel="noopener">เปิดชีทสรุปถามตอบ</a></div>';
+  // ปุ่มที่เปลี่ยนค่า ต้องใส่ PIN ก่อน (ใส่ครั้งเดียว ใช้ได้จนปิดหน้า)
+  const needPin = async () => {
+    if (PIN) return true;
+    const p = $('spin').value.trim(); $('spinb').classList.remove('hid');
+    if (!p) { $('spin').focus(); toast('ใส่ PIN ก่อนนะคะ'); return false; }
+    try { await run('login', p); PIN = p; $('spinb').classList.add('hid'); return true; } catch (e) { toast(e); return false; }
+  };
+  $('srun').onclick = async () => {
+    if (!await needPin()) return; const b = $('srun'); b.disabled = true; b.textContent = 'กำลังอัปเดต…';
+    try { await run('sRun', PIN); toast('อัปเดตเสร็จแล้ว'); B = null; boot(); setPage(); } catch (e) { toast('อัปเดตไม่สำเร็จ: ' + e); b.disabled = false; b.textContent = 'อัปเดตข้อมูลตอนนี้'; }
+  };
+  $('ssave').onclick = async () => {
+    if (!await needPin()) return;
+    try {
+      const r = JSON.parse(await run('sSave', PIN, { hour: $('sh').value, pk: $('spk').value, rk: $('srk').value }));
+      toast(r.rerun ? 'บันทึกแล้ว กด "อัปเดตข้อมูลตอนนี้" เพื่อใช้จำนวนรายการใหม่' : 'บันทึกแล้ว');
+    } catch (e) { toast(e); }
+  };
+  $('slog').onclick = async () => {
+    try {
+      const G = JSON.parse(await run('sLog'));
+      $('slogb').innerHTML = '<div class="ls">' + G.map(x => '<div class="r' + (x.ok ? '' : ' g') + '"><span style="width:96px">' + esc(x.d) + '</span><span>' + (x.ok ? 'สำเร็จ' : 'ผิดพลาด') + '</span><span>' + (x.ok ? 'จำนำ ' + num(x.p) + ' รุ่น · ซ่อม ' + num(x.r) + ' แถว · ' + x.sec + ' วิ' : esc(x.err)) + '</span></div>').join('') + '</div>';
+    } catch (e) { toast(e); }
+  };
+}
+
+/* ---------- เริ่มต้น ---------- */
+function setBoot(j) { B = JSON.parse(j); $('upd').textContent = B.last ? 'ข้อมูลอัปเดต ' + B.last : 'ยังไม่มีข้อมูลสรุป'; $('ver').textContent = 'เวอร์ชัน ' + B.v; }
+async function boot() {
+  try { const j = await run('boot'); LS.set('qa.boot', j); setBoot(j); loadData(); }
+  catch (e) { if (!B) $('upd').textContent = 'โหลดข้อมูลไม่สำเร็จ ลองรีเฟรชหน้า'; }
+}
+try { const j = LS.get('qa.boot'); if (j) { setBoot(j); loadData(); } } catch (e) {}
+hello(); boot();
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
