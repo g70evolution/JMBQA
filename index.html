@@ -41,9 +41,11 @@ a{color:#0B5E4F}
 .nt{background:#FFF6E5;border:1px solid #F1D9A8;border-radius:8px;padding:8px 10px;font-size:13px;white-space:pre-wrap}
 .nt b{color:#7A4B00}
 .ls .r{display:flex;gap:8px;padding:5px 0;border-top:1px solid #EDF1EF;font-size:13px}
-.ls .r span:nth-child(1){width:62px;color:#5A6863;flex:none}
-.ls .r span:nth-child(2){width:56px;text-align:right;font-weight:600;flex:none}
-.ls .r span:nth-child(3){flex:1;color:#3A4541}
+.ls .r .d{width:62px;color:#5A6863;flex:none}
+.ls .r .v{width:56px;text-align:right;font-weight:600;flex:none}
+.ls .r .k{width:52px;text-align:right;color:#7A4B00;flex:none}
+.ls .r .t{flex:1;color:#3A4541}
+.ls .r.h{font-size:11px;color:#5A6863;font-weight:600}.ls .r.h span{color:#5A6863;font-weight:600}
 .ls .r.g{color:#7A8783}
 .tg{display:flex;gap:6px;flex-wrap:wrap;font-size:12px}
 .tg span{padding:2px 8px;border-radius:10px;background:#ECEFEE}
@@ -152,7 +154,7 @@ textarea{resize:vertical}
 
 <script>
 /* ---------- พื้นฐาน ---------- */
-const WEB_VER = '0.06';   // เลขเวอร์ชันหน้าเว็บ เพิ่มทีละ 0.01 ทุกครั้งที่แก้
+const WEB_VER = '0.07';   // เลขเวอร์ชันหน้าเว็บ เพิ่มทีละ 0.01 ทุกครั้งที่แก้
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const num = n => (n === '' || n == null) ? '–' : Number(n).toLocaleString('en-US');
@@ -303,8 +305,9 @@ async function ask(q) {
   } catch (e) { wait.innerHTML = 'โหลดข้อมูลไม่สำเร็จ: ' + esc(e) + ' ลองใหม่อีกครั้งนะคะ'; }
 }
 function notesHtml(notes) { return notes.map(n => '<div class="nt"><b>คอมเมนต์แอดมิน' + (n.sym ? ' (' + esc(n.sym) + ')' : '') + ': </b>' + esc(n.t) + '</div>').join(''); }
-function rows(list, f, show) {
-  return list.map((x, i) => '<div class="r' + (i >= show ? ' hid' : '') + f.g(x) + '"><span>' + dmy(x.d) + '</span><span>' + f.v(x) + '</span><span>' + f.t(x) + '</span></div>').join('') +
+function rows(list, f, show) {   // f.c = คอลัมน์ทุน (เฉพาะตารางซ่อม)
+  return (f.h ? '<div class="r h"><span class="d">วันที่</span><span class="v">ราคา</span>' + (f.c ? '<span class="k">ทุน</span>' : '') + '<span class="t">' + f.h + '</span></div>' : '') +
+    list.map((x, i) => '<div class="r' + (i >= show ? ' hid' : '') + f.g(x) + '"><span class="d">' + dmy(x.d) + '</span><span class="v">' + f.v(x) + '</span>' + (f.c ? '<span class="k">' + f.c(x) + '</span>' : '') + '<span class="t">' + f.t(x) + '</span></div>').join('') +
     (list.length > show ? '<button class="chip" data-more="1">ดูอีก ' + (list.length - show) + ' รายการ</button>' : '');
 }
 function pawnCard(p, notes) {
@@ -337,7 +340,7 @@ function repCard(r, notes, P) {
     (r.mode === '' ? '<div class="mut" style="margin-top:-6px">ยังไม่มีราคาของอาการนี้อย่างเดียว ดูราคาจากงานล่าสุดด้านล่าง</div>' : '<div class="mut" style="margin-top:-6px">ราคาล่าสุด ' + num(r.last) + ' เมื่อ ' + esc(r.ld) + '</div>') +
     '<div class="tg"><span class="ok">ซ่อมผ่าน ' + r.ok + '</span><span class="bk">คืน ' + r.back + '</span><span>แก้งาน ' + r.fix + '</span></div>' + notesHtml(nt) +
     '<div class="ls"><div class="mut" style="font-weight:600">ประวัติซ่อม ' + r.list.length + ' งานล่าสุด</div>' +
-    rows(r.list, { g: x => x.res !== 'ผ่าน' ? ' g' : '', v: x => x.res === 'คืน' ? '–' : num(x.p), t: x => esc([x.c ? 'ทุน ' + num(x.c) : '', x.res, x.sy !== r.s ? x.sy : '', x.nt].filter(Boolean).join(' · ')) }, 5) + '</div>';
+    rows(r.list, { g: x => x.res !== 'ผ่าน' ? ' g' : '', v: x => x.res === 'คืน' ? '–' : num(x.p), h: 'ผล / หมายเหตุ', c: x => x.c ? num(x.c) : '–', t: x => esc([x.res, x.sy !== r.s ? x.sy : '', x.nt].filter(Boolean).join(' · ')) }, 5) + '</div>';
 }
 
 /* ---------- ถามทิ้งไว้ ---------- */
