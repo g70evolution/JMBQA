@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>ถามตอบ จาโมบาย</title>
 <meta name="theme-color" content="#0B5E4F">
 <link rel="manifest" href="manifest.webmanifest">
@@ -12,9 +12,9 @@
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box}
-html,body{margin:0;height:100%}
+html,body{margin:0;height:100%;touch-action:pan-x pan-y}
 body{font-family:'IBM Plex Sans Thai',sans-serif;font-size:14px;line-height:1.5;color:#1B2420;background:#F3F5F4}
-button,input,select,textarea{font-family:inherit;font-size:15px}
+button,input,select,textarea{font-family:inherit;font-size:16px}
 a{color:#0B5E4F}
 .app{width:100%;min-width:0;max-width:640px;margin:0 auto;height:100%;display:flex;flex-direction:column;background:#F3F5F4}
 .hd{background:#0B5E4F;color:#fff;padding:12px 14px 0}
@@ -152,7 +152,7 @@ textarea{resize:vertical}
 
 <script>
 /* ---------- พื้นฐาน ---------- */
-const WEB_VER = '0.05';   // เลขเวอร์ชันหน้าเว็บ เพิ่มทีละ 0.01 ทุกครั้งที่แก้
+const WEB_VER = '0.06';   // เลขเวอร์ชันหน้าเว็บ เพิ่มทีละ 0.01 ทุกครั้งที่แก้
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const num = n => (n === '' || n == null) ? '–' : Number(n).toLocaleString('en-US');
@@ -505,6 +505,8 @@ async function boot() {
 }
 try { const j = LS.get('qa.boot'); if (j) { setBoot(j); loadData(); } } catch (e) {}
 $('wver').textContent = 'v' + WEB_VER;
+// กันซูมด้วยสองนิ้วบน iPhone (iPhone ไม่สนค่าใน viewport) · แตะสองครั้งซูมกันด้วย touch-action ใน CSS
+document.addEventListener('gesturestart', e => e.preventDefault());
 quick(); hello(); boot();
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
