@@ -495,7 +495,7 @@ async function setPage() {
 }
 
 /* ---------- เริ่มต้น ---------- */
-function setBoot(j) { B = JSON.parse(j); if (!QK.b) quick(); $('upd').textContent = B.last ? 'ข้อมูลอัปเดต ' + B.last : 'ยังไม่มีข้อมูลสรุป'; $('ver').textContent = 'เวอร์ชัน ' + B.v; }
+function setBoot(j) { B = JSON.parse(j); if (B.np && !PIN) PIN = '-'; /* เซิร์ฟเวอร์ปิดการใส่ PIN ไว้ */ if (!QK.b) quick(); $('upd').textContent = B.last ? 'ข้อมูลอัปเดต ' + B.last : 'ยังไม่มีข้อมูลสรุป'; $('ver').textContent = 'เวอร์ชัน ' + B.v; }
 async function boot() {
   try { const j = await run('boot'); LS.set('qa.boot', j); setBoot(j); loadData(); }
   catch (e) { if (!B) $('upd').textContent = 'โหลดข้อมูลไม่สำเร็จ ลองรีเฟรชหน้า'; }
