@@ -114,6 +114,21 @@ textarea{resize:vertical}
 .bsb .qt{background:#EEF3FB;border:1px solid #D3DEF0;border-radius:8px;padding:8px 10px;font-size:14px;white-space:pre-wrap;word-break:break-word}
 .btn.rd{background:#B42318}
 .wv{line-height:1.25;text-align:right}.wv.old b{color:#F7B267}
+.ri{display:block;max-width:100%;max-height:420px;border-radius:8px;margin:6px 0;border:1px solid #DCE3E0;background:#F3F5F4}
+.rich{white-space:pre-wrap;word-break:break-word}
+.clamp{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:normal}
+.q.tapq{cursor:pointer}
+.bs.full .bsb{height:100%;max-height:100%;border-radius:0}
+.pv{border:1px dashed #C7D3CF;border-radius:8px;padding:8px 10px;font-size:14px}
+details summary{cursor:pointer;font-size:13px;color:#0B5E4F}
+.mcard{display:flex;flex-direction:column;gap:2px;text-align:left;background:#FFF;border:1px solid #B9CEC7;border-left:4px solid #C2410C;border-radius:10px;padding:10px 12px;cursor:pointer;color:#1B2420;width:100%}
+.mcard b{font-size:15px}.mcard span{font-size:13px;color:#5A6863}
+.mcard .tg{margin-top:4px}
+.mlist{display:flex;flex-direction:column;gap:8px}
+.srow{display:flex;gap:8px;align-items:center}.srow input{flex:1;min-width:0;padding:9px 10px;border-radius:8px;border:1px solid #C7D3CF;min-height:44px}
+.chip.on{background:#0B5E4F;color:#fff;border-color:#0B5E4F}
+.mbody{font-size:15px;line-height:1.7}
+.hb{background:#ECEFEE;color:#3A4541;font-size:11px;padding:1px 8px;border-radius:10px;font-weight:600}
 .hid{display:none!important}
 .sr{position:absolute;left:-9999px}
 </style>
@@ -146,7 +161,10 @@ textarea{resize:vertical}
   </div>
 
   <div id="v-man" class="pg hid">
-    <div class="box"><b>คู่มือ</b><span class="mut">ส่วนคู่มือกำลังทำในรอบถัดไป ระหว่างนี้ถ้ามีเรื่องที่ไม่รู้ ใช้แท็บ "ถามทิ้งไว้" ได้เลย</span></div>
+    <div class="srow"><label for="ms" class="sr">ค้นหาคู่มือ</label><input id="ms" autocomplete="off" placeholder="ค้นชื่อคู่มือ หรือแท็ก">
+      <button class="ib" id="msx" aria-label="ล้างคำค้นหา" style="background:#fff;border:1px solid #C7D3CF;color:#5A6863"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg></button></div>
+    <div class="chips" id="msort"><button class="chip" data-s="t">ชื่อ</button><button class="chip" data-s="u">แก้ล่าสุด</button></div>
+    <div class="mlist" id="mnl"><span class="mut">กำลังโหลด…</span></div>
   </div>
 
   <div id="v-ask" class="pg hid">
@@ -178,6 +196,15 @@ textarea{resize:vertical}
   <div class="pg" id="set-b"></div>
 </div></div>
 
+<!-- อ่านคู่มือ -->
+<div class="ov" id="manv"><div class="app">
+  <div class="hd" style="padding-bottom:12px"><div class="hrow">
+    <button class="ib dk" data-back aria-label="ย้อนกลับ"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+    <div class="ttl"><b id="mv-t">คู่มือ</b><small id="mv-s"></small></div>
+  </div></div>
+  <div class="pg" id="mv-b"></div>
+</div></div>
+<input type="file" id="imgf" accept="image/*" multiple hidden>
 <div class="bs" id="bs"><div class="bsb" id="bsb" role="dialog" aria-modal="true"></div></div>
 <div class="flash" id="flash" role="status" aria-live="polite"></div>
 <div class="ncs" id="ncs" role="status" aria-live="polite"></div>
@@ -185,8 +212,8 @@ textarea{resize:vertical}
 
 <script>
 /* ---------- พื้นฐาน ---------- */
-const WEB_VER = '0.11';
-const SRV_NEED = '0.06';   // เวอร์ชันสคริปต์ (Code.gs) ที่หน้าเว็บนี้ต้องใช้ ถ้าต่ำกว่านี้ป้ายหัวแอปจะเป็นสีส้ม   // เลขเวอร์ชันหน้าเว็บ เพิ่มทีละ 0.01 ทุกครั้งที่แก้
+const WEB_VER = '0.12';
+const SRV_NEED = '0.07';   // เวอร์ชันสคริปต์ (Code.gs) ที่หน้าเว็บนี้ต้องใช้ ถ้าต่ำกว่านี้ป้ายหัวแอปจะเป็นสีส้ม   // เลขเวอร์ชันหน้าเว็บ เพิ่มทีละ 0.01 ทุกครั้งที่แก้
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const num = n => (n === '' || n == null) ? '–' : Number(n).toLocaleString('en-US');
@@ -230,6 +257,7 @@ function tab(t) {
   $('v-chat').classList.toggle('hid', t !== 'chat'); $('f-chat').classList.toggle('hid', t !== 'chat');
   $('v-man').classList.toggle('hid', t !== 'man'); $('v-ask').classList.toggle('hid', t !== 'ask');
   if (t === 'ask') loadAsks();
+  if (t === 'man') { drawMans(); loadMans(); }
 }
 document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => tab(b.dataset.tab));
 
@@ -242,6 +270,7 @@ function hello() {
     '</div><div class="mut">ขึ้นต้นด้วย "จำ" = ราคาจำนำ, "ซ่อม" = ราคาซ่อม ถ้าไม่ใส่จะแสดงทั้งสองอย่าง</div>');
 }
 chat.addEventListener('click', e => {
+  const mb = e.target.closest('[data-man]'); if (mb) return openMan(mb.dataset.man);
   const b = e.target.closest('[data-ask],[data-more],[data-sym],[data-faq]');
   if (!b) {   // แตะความเห็น = แก้/ลบ · แตะส่วนอื่นของการ์ดคำตอบ = เพิ่มความเห็น
     if (e.target.closest('button,a,input,textarea')) return;
@@ -267,18 +296,19 @@ function faqBest(q) {
   return M.filter(x => !M.some(y => y !== x && y.k.length > x.k.length && y.k.indexOf(x.k) >= 0)).map(x => x.f);
 }
 function faqCard(f) {
-  return '<div class="faq" style="display:flex;flex-direction:column;gap:8px"><h3 style="margin:0;font-size:16px">คำถามที่แอดมินเคยตอบ</h3><div class="qq">' + esc(f.q) + '</div><div class="ans">' + esc(f.a) +
+  return '<div class="faq" style="display:flex;flex-direction:column;gap:8px"><h3 style="margin:0;font-size:16px">คำถามที่แอดมินเคยตอบ</h3><div class="qq">' + esc(f.q) + '</div><div class="ans"><div class="rich">' + rich(f.a) + '</div>' +
     (f.by ? '<div class="mut">— ' + esc(f.by) + '</div>' : '') + '</div><div class="tg">' + f.k.map(k => '<span>' + esc(k) + '</span>').join('') + '</div></div>';
 }
 function showFaq(id, asUser) { const f = B.F.find(x => x.id === id); if (!f) return; if (asUser) add(esc(f.q), 'u'); add(faqCard(f)); }
 function faqList(L, title) { return '<div>' + title + '</div><div class="sugg">' + L.slice(0, 6).map(f => '<button data-faq="' + esc(f.id) + '">' + esc(f.q) + '</button>').join('') + '</div>'; }
 function sugg() {
-  const v = $('qi').value.trim(), e = $('sugg'), L = QK.kind ? [] : faqMatch(v, true).slice(0, 5);
-  e.classList.toggle('hid', !L.length);
-  e.innerHTML = L.length ? '<span class="sh">คำถามที่เคยถาม</span>' + L.map(f => '<button type="button" data-id="' + esc(f.id) + '">' + esc(f.q) + '</button>').join('') : '';
+  const v = $('qi').value.trim(), e = $('sugg'), L = QK.kind ? [] : faqMatch(v, true).slice(0, 4), M = QK.kind ? [] : manMatch(v, true).slice(0, 3);
+  e.classList.toggle('hid', !L.length && !M.length);
+  e.innerHTML = (M.length ? '<span class="sh">คู่มือ</span>' + M.map(m => '<button type="button" data-man="' + esc(m.id) + '">📘 ' + esc(m.t) + '</button>').join('') : '') +
+    (L.length ? '<span class="sh">คำถามที่เคยถาม</span>' + L.map(f => '<button type="button" data-id="' + esc(f.id) + '">' + esc(f.q) + '</button>').join('') : '');
 }
 $('qi').addEventListener('input', sugg);
-$('sugg').addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (!b) return; $('qi').value = ''; sugg(); showFaq(b.dataset.id, 1); });
+$('sugg').addEventListener('click', e => { const mb = e.target.closest('[data-man]'); if (mb) { $('qi').value = ''; sugg(); return openMan(mb.dataset.man); } const b = e.target.closest('[data-id]'); if (!b) return; $('qi').value = ''; sugg(); showFaq(b.dataset.id, 1); });
 // ปุ่มแนะนำเหนือช่องพิมพ์: เลือกคำสั่ง → ยี่ห้อ → รุ่น (เรียงตามจำนวนที่บันทึกใน 6 เดือนล่าสุด มากไปน้อย)
 const QK = { kind: '', pre: '', b: '' };
 const chip = (t, a) => '<button type="button" class="chip' + (a.s ? ' s' : '') + '"' + Object.keys(a).filter(k => k !== 's').map(k => ' data-' + k + '="' + esc(a[k]) + '"').join('') + '>' + esc(t) + '</button>';
@@ -344,7 +374,8 @@ function findModels(mtxt, kind) {
 async function ask(q) {
   add(esc(q), 'u');
   if (!B) { add('ข้อมูลยังโหลดไม่เสร็จ รอสักครู่แล้วลองใหม่นะคะ'); return; }
-  const P = parse(q), M = findModels(P.mtxt, P.kind), FQ = faqBest(q);
+  const P = parse(q), M = findModels(P.mtxt, P.kind), FQ = faqBest(q), MM = manMatch(q, false);
+  if (!P.mtxt && MM.length) { add(manCards(MM, 'คู่มือที่เกี่ยวข้อง แตะเพื่อเปิดอ่าน')); if (FQ.length) add(FQ.length === 1 ? faqCard(FQ[0]) : faqList(FQ, 'คำถามที่เกี่ยวข้อง')); return; }
   if (!P.mtxt && FQ.length === 1) { add(faqCard(FQ[0])); return; }   // คีย์ตรงคำถามเดียว ขึ้นคำตอบเลย
   if (!P.mtxt && FQ.length > 1) { add(faqList(FQ, 'เจอคำถามที่เกี่ยวข้อง เลือกได้เลยค่ะ')); return; }
   if (!P.mtxt) { if (q.length > 1) run('miss', q).catch(() => {}); add('ยังไม่รู้ว่าถามรุ่นไหนค่ะ ลองพิมพ์ยี่ห้อกับรุ่น เช่น <b>' + (P.kind === 'r' ? 'ซ่อม จอ samsung a12' : 'จำ oppo a15') + '</b>'); return; }
@@ -370,6 +401,7 @@ async function ask(q) {
       else showRepair(d, m, P);
     });
     if (FQ.length) add(faqList(FQ, 'คำถามที่เกี่ยวข้อง'));
+    if (MM.length) add(manCards(MM, 'คู่มือที่เกี่ยวข้อง'));
   } catch (e) { wait.innerHTML = 'โหลดข้อมูลไม่สำเร็จ: ' + esc(e) + ' ลองใหม่อีกครั้งนะคะ'; }
 }
 function notesHtml(notes) { return notes.map(n => '<div class="nt"><b>คอมเมนต์แอดมิน' + (n.sym ? ' (' + esc(n.sym) + ')' : '') + ': </b>' + esc(n.t) + '</div>').join(''); }
@@ -437,10 +469,10 @@ function cmBox(k, key, sym, label) { if (!key) return ''; const ck = k + '|' + k
 function cmRedraw() { document.querySelectorAll('.cm').forEach(e => e.innerHTML = cmtHtml(e.dataset.ck)); try { LS.set('qa.boot', JSON.stringify(B)); } catch (e) {} }
 const btn = (t, a, cls) => '<button type="button" class="btn' + (cls ? ' ' + cls : '') + '" data-a="' + a + '">' + t + '</button>';
 let BSA = {};   // ปุ่มในแผ่นล่าง: data-a → ฟังก์ชัน
-function sheet(html, acts) { $('bsb').innerHTML = html; BSA = acts || {}; $('bs').classList.add('on'); const f = $('bsb').querySelector('textarea,input'); if (f) setTimeout(() => f.focus(), 50); }
+function sheet(html, acts) { $('bsb').innerHTML = html; BSA = acts || {}; $('bs').classList.toggle('full', !!BSA.full); $('bs').classList.add('on'); $('bsb').scrollTop = 0; edInit(); const f = $('bsb').querySelector('textarea,input'); if (f) setTimeout(() => f.focus(), 50); }
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('bs').classList.contains('on')) closeBs(); });
 function closeBs() { $('bs').classList.remove('on'); $('bsb').innerHTML = ''; BSA = {}; }
-$('bs').addEventListener('click', e => { if (e.target === $('bs')) return closeBs(); const b = e.target.closest('[data-a]'); if (!b) return; const f = BSA[b.dataset.a]; if (f) f(); else closeBs(); });
+$('bs').addEventListener('click', e => { if (e.target === $('bs')) return BSA.full ? null : closeBs(); const b = e.target.closest('[data-a]'); if (!b) return; const f = BSA[b.dataset.a]; if (f) f(); else closeBs(); });
 const cmFind = id => ((B && B.C) || []).find(c => c.id === id);
 function addMenu(cm) {
   const cl = cm.dataset.cl;
@@ -484,13 +516,129 @@ function cmtDelAsk(c) {
   } });
 }
 
+/* ---------- ข้อความที่มีรูป: รูปแทรกเป็น [รูป:รหัสไฟล์ Drive] ตรงตำแหน่งในข้อความ ---------- */
+const IMGU = (id, w) => 'https:' + '//drive.google.com/thumbnail?id=' + id + '&sz=w' + (w || 1000);
+function rich(t) { return esc(t).replace(/\[รูป:([\w-]{10,})\]/g, (m, id) => '<a href="' + IMGU(id, 2000) + '" target="_blank" rel="noopener"><img class="ri" src="' + IMGU(id) + '" loading="lazy" alt="รูปประกอบ"></a>'); }
+const plain = t => String(t || '').replace(/\[รูป:[^\]]*\]/g, '[รูป]').replace(/\s+/g, ' ').trim();
+// ช่องพิมพ์ที่แทรกรูปได้ + ตัวอย่าง
+function edHtml(id, label, val, rows) {
+  return '<div class="fld"><label for="' + id + '">' + label + '</label><textarea id="' + id + '" data-ed="1" rows="' + rows + '">' + esc(val || '') + '</textarea>' +
+    '<div class="srow"><button type="button" class="chip" data-img="' + id + '">＋ แทรกรูป</button><span class="mut">รูปจะไปอยู่ตรงตำแหน่งเคอร์เซอร์</span></div>' +
+    '<details><summary>ดูตัวอย่างที่พนักงานจะเห็น</summary><div class="pv rich" id="' + id + '-pv"></div></details></div>';
+}
+function edPv(ta) { const p = $(ta.id + '-pv'); if (p) p.innerHTML = rich(ta.value) || '<span class="mut">ยังไม่มีข้อความ</span>'; }
+function edInit() { document.querySelectorAll('textarea[data-ed]').forEach(ta => { edPv(ta); ta.oninput = () => edPv(ta); }); }
+const UP = { n: 0, seq: 0, ta: '' };   // จำนวนรูปที่กำลังอัปโหลด
+document.addEventListener('click', e => { const b = e.target.closest('[data-img]'); if (!b) return; UP.ta = b.dataset.img; $('imgf').value = ''; $('imgf').click(); });
+function shrink(file) {   // ย่อรูปให้ด้านยาวไม่เกิน 1600px เป็น JPEG ก่อนส่ง (ส่งเร็ว ประหยัดพื้นที่)
+  return new Promise((ok, no) => {
+    const u = URL.createObjectURL(file), im = new Image();
+    im.onload = () => { const k = Math.min(1, 1600 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+      const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); ok(c.toDataURL('image/jpeg', 0.82).split(',')[1]); };
+    im.onerror = () => { URL.revokeObjectURL(u); no('เปิดไฟล์รูปไม่ได้'); }; im.src = u;
+  });
+}
+$('imgf').addEventListener('change', () => {
+  const ta = $(UP.ta); if (!ta) return;
+  [...$('imgf').files].forEach(f => {
+    const tok = '[รูป:กำลังอัปโหลด ' + (++UP.seq) + ']', p = ta.selectionStart != null ? ta.selectionEnd : ta.value.length;
+    const pre = ta.value.slice(0, p), post = ta.value.slice(p), ins = (pre && !/\n$/.test(pre) ? '\n' : '') + tok + '\n';
+    ta.value = pre + ins + post; ta.selectionStart = ta.selectionEnd = (pre + ins).length; edPv(ta);
+    UP.n++; $('busy').classList.add('on');
+    shrink(f).then(b64 => run('img', PIN, b64, 'image/jpeg', f.name)).then(id => { ta.value = ta.value.replace(tok, '[รูป:' + id + ']'); notice('อัปโหลดรูปแล้ว'); },
+      e => { ta.value = ta.value.replace(tok + '\n', '').replace(tok, ''); notice('อัปโหลดรูปไม่สำเร็จ: ' + e, 1); })
+      .finally(() => { edPv(ta); if (--UP.n <= 0) { UP.n = 0; if (!(bg.n > 0)) $('busy').classList.remove('on'); } });
+  });
+});
+
+/* ---------- คู่มือ ---------- */
+// B.M = รายชื่อคู่มือ (มากับ boot) · MANS = คู่มือพร้อมเนื้อหา เก็บไว้ในเครื่อง เปิดอ่านได้ทันที
+let MANS = PC.get('mans') || [];
+const manMeta = () => (B && B.M) || MANS;
+function loadMans() { return run('mans').then(j => { MANS = JSON.parse(j); PC.set('mans', MANS); if (!$('v-man').classList.contains('hid')) drawMans(); }, () => {}); }
+// เทียบกับแท็กและชื่อคู่มือ (partial = กำลังพิมพ์)
+function manMatch(q, partial) {
+  const n = nz(q); if (!n) return [];
+  return manMeta().filter(m => m.k.concat([m.t]).some(k => { const K = nz(k); return K && (n.indexOf(K) >= 0 || ((partial || n.length >= 3) && n.length >= 2 && K.indexOf(n) >= 0)); }));
+}
+function manCard(m) { return '<button type="button" class="mcard" data-man="' + esc(m.id) + '"><b>📘 ' + esc(m.t) + '</b>' + (m.d ? '<span>' + esc(m.d) + '</span>' : '') + tagsHtml(m.k) + '</button>'; }
+function manCards(L, title) { return '<div>' + title + '</div><div class="mlist">' + L.slice(0, 5).map(manCard).join('') + '</div>'; }
+const MS = { s: 'u', dir: -1 };   // เรียง: t ชื่อ / u แก้ล่าสุด · กดซ้ำสลับทิศ
+function drawMans() {
+  const q = nz($('ms').value), L = manMeta().filter(m => !q || nz(m.t + m.d + m.k.join('')).indexOf(q) >= 0)
+    .sort((a, b) => MS.s === 't' ? MS.dir * a.t.localeCompare(b.t, 'th') : MS.dir * ((a.u || 0) - (b.u || 0)));
+  document.querySelectorAll('#msort .chip').forEach(c => { const on = c.dataset.s === MS.s; c.classList.toggle('on', on); c.textContent = (c.dataset.s === 't' ? 'ชื่อ' : 'แก้ล่าสุด') + (on ? (MS.dir > 0 ? ' ↑' : ' ↓') : ''); });
+  $('mnl').innerHTML = L.length ? L.map(manCard).join('') : '<div class="box"><span class="mut">' + (q ? 'ไม่พบคู่มือที่ค้นหา' : 'ยังไม่มีคู่มือ แอดมินสร้างได้ที่ หลังบ้าน > คู่มือ') + '</span></div>';
+}
+$('ms').addEventListener('input', drawMans);
+$('msx').onclick = () => { $('ms').value = ''; drawMans(); };
+$('msort').onclick = e => { const c = e.target.closest('[data-s]'); if (!c) return; if (MS.s === c.dataset.s) MS.dir = -MS.dir; else { MS.s = c.dataset.s; MS.dir = c.dataset.s === 't' ? 1 : -1; } drawMans(); };
+$('mnl').addEventListener('click', e => { const b = e.target.closest('[data-man]'); if (b) openMan(b.dataset.man); });
+function manPage(m) {
+  $('mv-t').textContent = m.t; $('mv-s').textContent = m.ed ? 'แก้ล่าสุด ' + m.ed + (m.by ? ' · ' + m.by : '') : '';
+  $('mv-b').innerHTML = '<div class="box">' + (m.d ? '<div class="mut" style="font-size:14px">' + esc(m.d) + '</div>' : '') + tagsHtml(m.k) +
+    (m.body != null ? '<div class="rich mbody">' + (rich(m.body) || '<span class="mut">ยังไม่มีเนื้อหา</span>') + '</div>' : '<span class="mut">กำลังโหลดเนื้อหา…</span>') + '</div>';
+}
+function openMan(id) {
+  const meta = manMeta().find(m => m.id === id), have = MANS.find(m => m.id === id);
+  const fresh = have && (!meta || !meta.u || have.u >= meta.u);
+  manPage(fresh ? have : Object.assign({}, meta || { t: 'คู่มือ', k: [] }, { body: null }));
+  $('manv').classList.add('on'); $('mv-b').scrollTop = 0;
+  if (!fresh) run('man', id).then(j => { const m = JSON.parse(j); MANS = MANS.filter(x => x.id !== id).concat([m]); PC.set('mans', MANS); if ($('manv').classList.contains('on')) manPage(m); },
+    e => { if ($('manv').classList.contains('on') && !have) $('mv-b').innerHTML = '<div class="box">โหลดไม่สำเร็จ: ' + esc(e) + '</div>'; else if (have) manPage(have); });
+}
+// หลังบ้าน: คู่มือ
+function admMan() {
+  $('adm-t').textContent = 'คู่มือ';
+  const draw = L => {
+    ab.innerHTML = '<div class="br" style="justify-content:flex-start"><button class="btn" id="mnew">＋ สร้างคู่มือใหม่</button></div><div class="mut" style="padding-left:4px">แตะคู่มือเพื่อแก้ไข</div><div class="box" id="amq">' +
+      (L.length ? L.map((m, i) => '<div class="q tapq" data-i="' + i + '" role="button" tabindex="0"><div class="qh"><b style="color:#1B2420;font-size:15px">' + esc(m.t) + '</b>' + (m.show ? '' : '<span class="hb">ซ่อนอยู่</span>') + '</div>' +
+        (m.d ? '<div class="mut">' + esc(m.d) + '</div>' : '') + '<div class="clamp" style="font-size:13px">' + esc(plain(m.body)) + '</div>' + tagsHtml(m.k) + '</div>').join('') : '<span class="mut">ยังไม่มีคู่มือ</span>') + '</div>';
+    $('mnew').onclick = () => manEdit(null, draw);
+    $('amq').onclick = ev => { const q = ev.target.closest('.q'); if (q) manEdit(ADC.aMans[+q.dataset.i], draw); };
+  };
+  page('aMans', 'man', draw);
+}
+function manEdit(m, draw) {
+  const x = m || { id: '', t: '', d: '', k: [], body: '', show: true };
+  sheet('<div class="bt">' + (m ? 'แก้ไขคู่มือ' : 'สร้างคู่มือใหม่') + '</div>' +
+    '<div class="fld"><label for="mt">ชื่อคู่มือ</label><input id="mt" maxlength="120" value="' + esc(x.t) + '" placeholder="เช่น วิธีรับจำนำเครื่องติดรหัส"></div>' +
+    '<div class="fld"><label for="md">คำอธิบายสั้น (โชว์ในแชทและรายการ)</label><input id="md" maxlength="300" value="' + esc(x.d) + '"></div>' +
+    '<div class="fld"><label for="mk">แท็ก (คั่นด้วย , ) ใช้ให้แชทแนะนำคู่มือนี้</label><input id="mk" value="' + esc(x.k.join(', ')) + '" placeholder="เช่น ติดรหัส, ลืมรหัส, icloud"></div>' +
+    edHtml('mb', 'เนื้อหา', x.body, 14) +
+    '<label style="display:flex;gap:8px;align-items:center;min-height:44px"><input type="checkbox" id="msh"' + (x.show ? ' checked' : '') + ' style="width:20px;height:20px"> แสดงให้พนักงานเห็น</label>' +
+    '<div class="row2">' + (m ? btn('ลบ', 'del', 'd') : '') + btn('ยกเลิก', 'x', 'l') + btn('บันทึกคู่มือ', 'ok') + '</div>', { full: 1, ok: () => {
+    if (UP.n) return notice('รอรูปอัปโหลดเสร็จก่อนนะคะ', 1);
+    const v = { t: $('mt').value.trim(), d: $('md').value.trim(), k: $('mk').value.split(/\s*[,，]\s*/).filter(Boolean), body: $('mb').value, show: $('msh').checked };
+    if (!v.t) return notice('ยังไม่ได้ใส่ชื่อคู่มือ', 1);
+    closeBs(); const by = LS.get('qa.name') || 'แอดมิน', now = Date.now();
+    const o = m ? Object.assign({}, m) : null, y = Object.assign(m || { id: '' }, v, { by: by, ed: 'เมื่อกี้', u: now });
+    if (!m) ADC.aMans = [y].concat(ADC.aMans || []);
+    manLocal(y); draw(ADC.aMans);
+    bg('บันทึกคู่มือแล้ว', () => run('aManSave', PIN, y.id, v.t, v.d, v.k.join(', '), v.body, by, v.show), id => { y.id = id; manLocal(y); boot(); loadMans(); refresh('aMans', 'man', draw); },
+      () => { if (o) Object.assign(m, o); else ADC.aMans = ADC.aMans.filter(z => z !== y); refresh('aMans', 'man', draw); });
+  }, del: () => sheet('<div class="bt">ยืนยันลบคู่มือนี้?</div><div class="qt">' + esc(x.t) + '</div><div class="mut">ถ้าแค่ไม่อยากให้พนักงานเห็นชั่วคราว ใช้ "แสดงให้พนักงานเห็น" แทนได้</div><div class="row2">' + btn('ยกเลิก', 'back', 'l') + btn('ยืนยันลบ', 'go', 'rd') + '</div>', {
+    back: () => manEdit(m, draw), go: () => {
+      closeBs(); ADC.aMans = ADC.aMans.filter(z => z !== m); manLocal(m, 1); draw(ADC.aMans);
+      bg('ลบคู่มือแล้ว', () => run('aManDel', PIN, m.id), () => { boot(); loadMans(); }, () => refresh('aMans', 'man', draw));
+    } }) });
+}
+// แก้รายการคู่มือในเครื่องทันที (แชท/แท็บคู่มือเห็นเลยไม่ต้องรอ)
+function manLocal(y, del) {
+  const keep = z => z.id !== y.id || !y.id;
+  MANS = MANS.filter(z => keep(z) && z !== y); if (B) B.M = (B.M || []).filter(z => keep(z) && z !== y);
+  if (!del && y.show && y.id) { MANS.push(Object.assign({}, y)); if (B) B.M.push({ id: y.id, t: y.t, k: y.k, d: y.d, u: y.u }); }
+  PC.set('mans', MANS);
+}
+
 /* ---------- ถามทิ้งไว้ ---------- */
 $('an').value = LS.get('qa.name') || '';
+function tagsHtml(k) { const L = (Array.isArray(k) ? k : String(k || '').split(/\s*[,，]\s*/)).filter(Boolean); return L.length ? '<div class="tg">' + L.map(t => '<span>#' + esc(t) + '</span>').join('') + '</div>' : ''; }
+// adm = รายการย่อในหลังบ้าน (แตะเพื่อเปิดหน้าต่างตอบ/แก้)
 function askItem(x, adm) {
-  return '<div class="q" data-id="' + esc(x.id) + '"><div class="qh"><span>' + esc(x.who) + '</span><span>' + esc(x.d) + '</span></div><div>' + esc(x.q) + '</div>' +
-    (x.a ? '<div class="ans">' + esc(x.a) + '<div class="mut">— ' + esc(x.by) + ' ' + esc(x.ad) + '</div></div>' : '<span class="wait">' + (x.sending ? 'กำลังส่ง…' : 'รอแอดมินตอบ') + '</span>') +
-    (adm ? '<div class="fld"><label for="ans-' + esc(x.id) + '">' + (x.a ? 'แก้คำตอบ' : 'คำตอบ') + '</label><textarea id="ans-' + esc(x.id) + '" rows="2">' + esc(x.a) + '</textarea></div>' +
-      '<div class="fld"><label for="kw-' + esc(x.id) + '">คีย์ค้นหา (คั่นด้วย , ) ใช้ให้แชทดึงคำถามนี้มาแนะนำ</label><input id="kw-' + esc(x.id) + '" value="' + esc(x.k || '') + '" placeholder="เช่น ลืมใบสัญญา, ใบสัญญาหาย"></div><div class="br"><button class="btn d" data-del>ลบคำถาม</button><button class="btn" data-ans>ส่งคำตอบ</button></div>' : '') + '</div>';
+  return '<div class="q' + (adm ? ' tapq' : '') + '" data-id="' + esc(x.id) + '"' + (adm ? ' role="button" tabindex="0"' : '') + '><div class="qh"><span>' + esc(x.who) + '</span><span>' + esc(x.d) + '</span></div><div>' + esc(x.q) + '</div>' +
+    (x.a ? (adm ? '<div class="ans clamp">' + esc(plain(x.a)) + '</div>' : '<div class="ans"><div class="rich">' + rich(x.a) + '</div><div class="mut">— ' + esc(x.by) + ' ' + esc(x.ad) + '</div></div>')
+      : '<span class="wait">' + (x.sending ? 'กำลังส่ง…' : 'รอแอดมินตอบ') + '</span>') + tagsHtml(x.k) + '</div>';
 }
 let ASKS = PC.get('asks');
 function drawAsks() { $('al').innerHTML = ASKS.length ? ASKS.map(x => askItem(x)).join('') : '<span class="mut">ยังไม่มีคำถาม</span>'; }
@@ -512,7 +660,7 @@ const PIN = '-';   // ปิดการใส่รหัสไว้ (พี�
 function openOv(id) { $(id).classList.add('on'); }
 function closeOv() { document.querySelectorAll('.ov').forEach(o => o.classList.remove('on')); }
 // ปุ่มย้อนกลับ: อยู่ในหน้าย่อยของแอดมิน → กลับเมนูแอดมิน, นอกนั้นกลับหน้าแชท
-document.querySelectorAll('[data-back]').forEach(b => b.onclick = () => { if ($('adm').classList.contains('on') && ADM.sub) admMenu(); else closeOv(); });
+document.querySelectorAll('[data-back]').forEach(b => b.onclick = () => { if ($('manv').classList.contains('on')) $('manv').classList.remove('on'); else if ($('adm').classList.contains('on') && ADM.sub) admMenu(); else closeOv(); });
 
 /* ---------- หลังบ้านแอดมิน ---------- */
 // ข้อมูลแต่ละหน้าเก็บไว้ (ADC) เปิดซ้ำขึ้นทันที แล้วค่อยโหลดของใหม่มาแทน
@@ -523,13 +671,13 @@ function admMenu() {
   const it = (k, t, s, bd, dis) => '<button class="mi" data-go="' + k + '"' + (dis ? ' disabled' : '') + '><div><b>' + t + '</b><small>' + s + '</small></div>' + (bd ? '<span class="bd">' + bd + '</span>' : '') + '</button>';
   const wait = L => L ? L.filter(x => !x.a).length : null, w = wait(ADC.aAsks || ASKS);
   ab.innerHTML = '<div class="gt">งานที่ต้องทำ</div><div class="menu">' + it('asks', 'ตอบคำถาม', 'คำถามที่พนักงานถามทิ้งไว้', '<span id="nwait">' + (w == null ? '…' : w + ' รอตอบ') + '</span>') + '</div>' +
-    '<div class="gt">จัดการข้อมูล</div><div class="menu">' + it('man', 'คู่มือ', 'สร้าง แก้ไข ติดแท็ก · ทำในรอบถัดไป', '', 1) + it('syn', 'คำพ้อง', 'คำที่พนักงานพิมพ์ แล้วให้หมายถึงอะไร') +
+    '<div class="gt">จัดการข้อมูล</div><div class="menu">' + it('man', 'คู่มือ', 'สร้าง แก้ไข ซ่อน ลบ คู่มือ (พิมพ์ยาว แทรกรูปได้)') + it('syn', 'คำพ้อง', 'คำที่พนักงานพิมพ์ แล้วให้หมายถึงอะไร') +
     it('notes', 'คอมเมนต์ต่อรุ่น', 'ข้อความแอดมิน และเวลาซ่อมโดยประมาณ ที่โชว์ในคำตอบ') + it('miss', 'คำที่ค้นไม่เจอ', 'พนักงานพิมพ์แล้วแอปตอบไม่ได้') + '</div>';
   if (w === 0) $('nwait').parentNode.remove();
   run('aAsks', PIN).then(j => { ADC.aAsks = JSON.parse(j); PC.set('adc', ADC); const e = $('nwait'), n = wait(ADC.aAsks); if (e && !ADM.sub) n ? e.textContent = n + ' รอตอบ' : e.parentNode.remove(); }).catch(() => {});
 }
 ab.addEventListener('click', e => {
-  const g = e.target.closest('[data-go]'); if (g && !g.disabled) { ADM.sub = g.dataset.go; ({ asks: admAsks, syn: admSyn, notes: admNotes, miss: admMiss })[ADM.sub](); }
+  const g = e.target.closest('[data-go]'); if (g && !g.disabled) { ADM.sub = g.dataset.go; ({ asks: admAsks, man: admMan, syn: admSyn, notes: admNotes, miss: admMiss })[ADM.sub](); }
 });
 // เปิดหน้าย่อย: มีข้อมูลเดิมก็วาดเลย แล้วโหลดใหม่เบื้องหลัง (ไม่ล้างสิ่งที่กำลังพิมพ์อยู่)
 function page(fn, sub, draw) {
@@ -548,23 +696,26 @@ function admAsks() {
   $('adm-t').textContent = 'ตอบคำถาม';
   const draw = L => {
     L = L.slice().sort((a, b) => (a.a ? 1 : 0) - (b.a ? 1 : 0));
-    const keep = {}; ab.querySelectorAll('#aqs textarea, #aqs input').forEach(e => keep[e.id] = e.value);   // ข้อความที่กำลังพิมพ์ค้างไว้ในข้ออื่น ไม่ให้หายตอนวาดใหม่
-    ab.innerHTML = '<div class="box" id="aqs">' + (L.length ? L.map(x => askItem(x, 1)).join('') : '<span class="mut">ยังไม่มีคำถาม</span>') + '</div>';
-    Object.keys(keep).forEach(k => { const e = $(k); if (e) e.value = keep[k]; });
-    $('aqs').onclick = ev => {
-      const q = ev.target.closest('.q'), b = ev.target.closest('button'); if (!q || !b) return; const id = q.dataset.id, x = ADC.aAsks.find(y => y.id === id);
-      if (b.hasAttribute('data-ans')) {
-        const a = $('ans-' + id).value.trim(); if (!a) return notice('ยังไม่ได้พิมพ์คำตอบ', 1);
-        const k = $('kw-' + id).value.split(/\s*[,，]\s*/).filter(Boolean).join(', ');
-        const old = Object.assign({}, x); Object.assign(x, { a: a, k: k, by: LS.get('qa.name') || 'แอดมิน', ad: 'เมื่อกี้' }); draw(ADC.aAsks);
-        bg('ส่งคำตอบแล้ว', () => run('aAnswer', PIN, id, a, x.by, k), () => { boot(); refresh('aAsks', 'asks', draw); }, () => { Object.assign(x, old); draw(ADC.aAsks); });
-      } else if (b.dataset.sure) {
-        const i = ADC.aAsks.indexOf(x); ADC.aAsks.splice(i, 1); draw(ADC.aAsks);
-        bg('ลบคำถามแล้ว', () => run('aAskDel', PIN, id), boot, () => refresh('aAsks', 'asks', draw));
-      } else { b.dataset.sure = 1; b.textContent = 'กดอีกครั้งเพื่อลบ'; }
-    };
+    ab.innerHTML = '<div class="mut" style="padding-left:4px">แตะคำถามเพื่อตอบ หรือแก้คำตอบ</div><div class="box" id="aqs">' + (L.length ? L.map(x => askItem(x, 1)).join('') : '<span class="mut">ยังไม่มีคำถาม</span>') + '</div>';
+    $('aqs').onclick = ev => { const q = ev.target.closest('.q'); if (!q) return; const x = ADC.aAsks.find(y => y.id === q.dataset.id); if (x) askEdit(x, draw); };
   };
   page('aAsks', 'asks', draw);
+}
+function askEdit(x, draw) {
+  sheet('<div class="bt">' + (x.a ? 'แก้คำตอบ' : 'ตอบคำถาม') + '</div><div class="qt">' + esc(x.q) + '<div class="mut">' + esc(x.who + ' · ' + x.d) + '</div></div>' +
+    edHtml('ans', 'คำตอบ', x.a, 6) +
+    '<div class="fld"><label for="kw">คีย์ค้นหา (คั่นด้วย , ) ใช้ให้แชทดึงคำถามนี้มาแนะนำ</label><input id="kw" value="' + esc(x.k || '') + '" placeholder="เช่น ลืมใบสัญญา, ใบสัญญาหาย"></div>' +
+    '<div class="row2">' + btn('ลบคำถาม', 'del', 'd') + btn('ยกเลิก', 'x', 'l') + btn('ส่งคำตอบ', 'ok') + '</div>', { full: 1, ok: () => {
+    if (UP.n) return notice('รอรูปอัปโหลดเสร็จก่อนนะคะ', 1);
+    const a = $('ans').value.trim(); if (!a) return notice('ยังไม่ได้พิมพ์คำตอบ', 1);
+    const k = $('kw').value.split(/\s*[,，]\s*/).filter(Boolean).join(', ');
+    closeBs(); const old = Object.assign({}, x); Object.assign(x, { a: a, k: k, by: LS.get('qa.name') || 'แอดมิน', ad: 'เมื่อกี้' }); draw(ADC.aAsks);
+    bg('ส่งคำตอบแล้ว', () => run('aAnswer', PIN, x.id, a, x.by, k), () => { boot(); refresh('aAsks', 'asks', draw); }, () => { Object.assign(x, old); draw(ADC.aAsks); });
+  }, del: () => sheet('<div class="bt">ยืนยันลบคำถามนี้?</div><div class="qt">' + esc(x.q) + '</div><div class="row2">' + btn('ยกเลิก', 'back', 'l') + btn('ยืนยันลบ', 'go', 'rd') + '</div>', {
+    back: () => askEdit(x, draw), go: () => {
+      closeBs(); const i = ADC.aAsks.indexOf(x); ADC.aAsks.splice(i, 1); draw(ADC.aAsks);
+      bg('ลบคำถามแล้ว', () => run('aAskDel', PIN, x.id), boot, () => refresh('aAsks', 'asks', draw));
+    } }) });
 }
 function admSyn(pre) {
   $('adm-t').textContent = 'คำพ้อง';
@@ -694,7 +845,7 @@ function verLabel() {
   e.title = old ? 'สคริปต์ใน Apps Script ยังเป็นรุ่นเก่า ต้องวางไฟล์ใหม่แล้ว Deploy (ต้องการ v' + SRV_NEED + ')' : '';
 }
 async function boot() {
-  try { const j = await run('boot'); LS.set('qa.boot', j); setBoot(j); loadData(); if (!boot.pre) { boot.pre = 1; setTimeout(() => loadAsks().catch(() => {}), 800); } }   // โหลดรายการคำถามไว้ก่อน เปิดแท็บแล้วขึ้นทันที
+  try { const j = await run('boot'); LS.set('qa.boot', j); setBoot(j); loadData(); if (!boot.pre) { boot.pre = 1; setTimeout(() => { loadAsks().catch(() => {}); loadMans(); }, 800); } }   // โหลดรายการคำถามไว้ก่อน เปิดแท็บแล้วขึ้นทันที
   catch (e) { if (!B) $('upd').textContent = 'โหลดข้อมูลไม่สำเร็จ ลองรีเฟรชหน้า'; }
 }
 try { const j = LS.get('qa.boot'); if (j) { setBoot(j); loadData(); } } catch (e) {}
