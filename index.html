@@ -95,6 +95,10 @@ textarea{resize:vertical}
 .busy.on{opacity:1}
 @keyframes bz{from{background-position:-50% 0}to{background-position:150% 0}}
 @media (prefers-reduced-motion:reduce){.busy{animation:none;background:#F7B267}}
+.sugg{display:flex;flex-direction:column;gap:4px}
+.sugg .sh{font-size:12px;font-weight:600;color:#5A6863}
+.sugg button{text-align:left;background:#E3F1EC;border:none;border-radius:10px;padding:8px 12px;min-height:40px;color:#0B5E4F;cursor:pointer;font-size:14px}
+.faq .qq{font-weight:600}
 .hid{display:none!important}
 .sr{position:absolute;left:-9999px}
 </style>
@@ -117,6 +121,7 @@ textarea{resize:vertical}
 
   <div id="v-chat" class="body" aria-live="polite"></div>
   <div id="f-chat" class="ft">
+    <div class="sugg hid" id="sugg" aria-live="polite"></div>
     <div class="chips" id="quick"></div>
     <form class="inr" id="qf">
       <label for="qi" class="sr">พิมพ์คำถาม</label>
@@ -164,7 +169,7 @@ textarea{resize:vertical}
 
 <script>
 /* ---------- พื้นฐาน ---------- */
-const WEB_VER = '0.08';   // เลขเวอร์ชันหน้าเว็บ เพิ่มทีละ 0.01 ทุกครั้งที่แก้
+const WEB_VER = '0.09';   // เลขเวอร์ชันหน้าเว็บ เพิ่มทีละ 0.01 ทุกครั้งที่แก้
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const num = n => (n === '' || n == null) ? '–' : Number(n).toLocaleString('en-US');
@@ -218,11 +223,37 @@ function hello() {
     '</div><div class="mut">ขึ้นต้นด้วย "จำ" = ราคาจำนำ, "ซ่อม" = ราคาซ่อม ถ้าไม่ใส่จะแสดงทั้งสองอย่าง</div>');
 }
 chat.addEventListener('click', e => {
-  const b = e.target.closest('[data-ask],[data-more],[data-sym]'); if (!b) return;
-  if (b.dataset.ask) ask(b.dataset.ask);
+  const b = e.target.closest('[data-ask],[data-more],[data-sym],[data-faq]'); if (!b) return;
+  if (b.dataset.faq) showFaq(b.dataset.faq);
+  else if (b.dataset.ask) ask(b.dataset.ask);
   else if (b.dataset.more) { b.parentNode.querySelectorAll('.r.hid').forEach(x => x.classList.remove('hid')); b.remove(); }
   else if (b.dataset.sym) { const d = SYMD[b.dataset.sym]; if (d) add(repCard(d.r, d.notes, d.q)); }
 });
+// ---- คำถามที่แอดมินตอบแล้ว (มีคีย์ค้นหา) ----
+const nz = s => String(s || '').toUpperCase().replace(/\s+/g, '');
+// partial = กำลังพิมพ์ (ให้ตรงบางส่วนได้) · ไม่ partial = กดส่งแล้ว ต้องมีคีย์อยู่ในข้อความ
+function faqMatch(q, partial) {
+  const n = nz(q); if (!B || !B.F || !n) return [];
+  return B.F.filter(f => f.k.some(k => { const K = nz(k); return K && (n.indexOf(K) >= 0 || (partial && n.length >= 2 && K.indexOf(n) >= 0)); }) || (partial && n.length >= 2 && nz(f.q).indexOf(n) >= 0));
+}
+// ตอนกดส่ง: ถ้าคีย์ที่ตรงของข้อหนึ่ง เป็นส่วนหนึ่งของคีย์ที่ยาวกว่าของอีกข้อ (เช่น "ใบสัญญา" กับ "ใบสัญญาหาย") เอาข้อที่ตรงเจาะจงกว่า
+function faqBest(q) {
+  const n = nz(q), M = faqMatch(q, false).map(f => ({ f: f, k: f.k.map(nz).filter(K => K && n.indexOf(K) >= 0).sort((a, b) => b.length - a.length)[0] || '' }));
+  return M.filter(x => !M.some(y => y !== x && y.k.length > x.k.length && y.k.indexOf(x.k) >= 0)).map(x => x.f);
+}
+function faqCard(f) {
+  return '<div class="faq" style="display:flex;flex-direction:column;gap:8px"><h3 style="margin:0;font-size:16px">คำถามที่แอดมินเคยตอบ</h3><div class="qq">' + esc(f.q) + '</div><div class="ans">' + esc(f.a) +
+    (f.by ? '<div class="mut">— ' + esc(f.by) + '</div>' : '') + '</div><div class="tg">' + f.k.map(k => '<span>' + esc(k) + '</span>').join('') + '</div></div>';
+}
+function showFaq(id, asUser) { const f = B.F.find(x => x.id === id); if (!f) return; if (asUser) add(esc(f.q), 'u'); add(faqCard(f)); }
+function faqList(L, title) { return '<div>' + title + '</div><div class="sugg">' + L.slice(0, 6).map(f => '<button data-faq="' + esc(f.id) + '">' + esc(f.q) + '</button>').join('') + '</div>'; }
+function sugg() {
+  const v = $('qi').value.trim(), e = $('sugg'), L = QK.kind ? [] : faqMatch(v, true).slice(0, 5);
+  e.classList.toggle('hid', !L.length);
+  e.innerHTML = L.length ? '<span class="sh">คำถามที่เคยถาม</span>' + L.map(f => '<button type="button" data-id="' + esc(f.id) + '">' + esc(f.q) + '</button>').join('') : '';
+}
+$('qi').addEventListener('input', sugg);
+$('sugg').addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (!b) return; $('qi').value = ''; sugg(); showFaq(b.dataset.id, 1); });
 // ปุ่มแนะนำเหนือช่องพิมพ์: เลือกคำสั่ง → ยี่ห้อ → รุ่น (เรียงตามจำนวนที่บันทึกใน 6 เดือนล่าสุด มากไปน้อย)
 const QK = { kind: '', pre: '', b: '' };
 const chip = (t, a) => '<button type="button" class="chip' + (a.s ? ' s' : '') + '"' + Object.keys(a).filter(k => k !== 's').map(k => ' data-' + k + '="' + esc(a[k]) + '"').join('') + '>' + esc(t) + '</button>';
@@ -251,7 +282,7 @@ $('quick').addEventListener('click', e => {
   else if (d.m) { const q = QK.pre + ' ' + QK.b.toLowerCase() + ' ' + d.m.toLowerCase(); qi.value = ''; quickReset(); return ask(q); }
   quick();
 });
-$('qf').onsubmit = e => { e.preventDefault(); const q = $('qi').value.trim(); if (q) { $('qi').value = ''; quickReset(); ask(q); } };
+$('qf').onsubmit = e => { e.preventDefault(); const q = $('qi').value.trim(); if (q) { $('qi').value = ''; sugg(); quickReset(); ask(q); } };
 
 // แยกคำถาม → ประเภท (p จำนำ / r ซ่อม) + อาการ + ข้อความรุ่น
 const isLat = w => /[A-Za-z0-9]/.test(w);
@@ -288,8 +319,10 @@ function findModels(mtxt, kind) {
 async function ask(q) {
   add(esc(q), 'u');
   if (!B) { add('ข้อมูลยังโหลดไม่เสร็จ รอสักครู่แล้วลองใหม่นะคะ'); return; }
-  const P = parse(q), M = findModels(P.mtxt, P.kind);
-  if (!P.mtxt) { add('ยังไม่รู้ว่าถามรุ่นไหนค่ะ ลองพิมพ์ยี่ห้อกับรุ่น เช่น <b>' + (P.kind === 'r' ? 'ซ่อม จอ samsung a12' : 'จำ oppo a15') + '</b>'); return; }
+  const P = parse(q), M = findModels(P.mtxt, P.kind), FQ = faqBest(q);
+  if (!P.mtxt && FQ.length === 1) { add(faqCard(FQ[0])); return; }   // คีย์ตรงคำถามเดียว ขึ้นคำตอบเลย
+  if (!P.mtxt && FQ.length > 1) { add(faqList(FQ, 'เจอคำถามที่เกี่ยวข้อง เลือกได้เลยค่ะ')); return; }
+  if (!P.mtxt) { if (q.length > 1) run('miss', q).catch(() => {}); add('ยังไม่รู้ว่าถามรุ่นไหนค่ะ ลองพิมพ์ยี่ห้อกับรุ่น เช่น <b>' + (P.kind === 'r' ? 'ซ่อม จอ samsung a12' : 'จำ oppo a15') + '</b>'); return; }
   if (!M.length) {
     run('miss', q).catch(() => {});
     add('ไม่พบรุ่น <b>' + esc(P.mtxt) + '</b>' + (P.kind ? (P.kind === 'p' ? ' ในข้อมูลจำนำ' : ' ในข้อมูลซ่อม') : '') +
@@ -310,6 +343,7 @@ async function ask(q) {
       if (k === 'p') add(d && d.p ? pawnCard(d.p, d.notes) : 'ยังไม่มีข้อมูลจำนำของ ' + esc(m[0] + ' ' + m[1]));
       else showRepair(d, m, P);
     });
+    if (FQ.length) add(faqList(FQ, 'คำถามที่เกี่ยวข้อง'));
   } catch (e) { wait.innerHTML = 'โหลดข้อมูลไม่สำเร็จ: ' + esc(e) + ' ลองใหม่อีกครั้งนะคะ'; }
 }
 function notesHtml(notes) { return notes.map(n => '<div class="nt"><b>คอมเมนต์แอดมิน' + (n.sym ? ' (' + esc(n.sym) + ')' : '') + ': </b>' + esc(n.t) + '</div>').join(''); }
@@ -370,7 +404,8 @@ $('an').value = LS.get('qa.name') || '';
 function askItem(x, adm) {
   return '<div class="q" data-id="' + esc(x.id) + '"><div class="qh"><span>' + esc(x.who) + '</span><span>' + esc(x.d) + '</span></div><div>' + esc(x.q) + '</div>' +
     (x.a ? '<div class="ans">' + esc(x.a) + '<div class="mut">— ' + esc(x.by) + ' ' + esc(x.ad) + '</div></div>' : '<span class="wait">' + (x.sending ? 'กำลังส่ง…' : 'รอแอดมินตอบ') + '</span>') +
-    (adm ? '<div class="fld"><label for="ans-' + esc(x.id) + '">' + (x.a ? 'แก้คำตอบ' : 'คำตอบ') + '</label><textarea id="ans-' + esc(x.id) + '" rows="2">' + esc(x.a) + '</textarea></div><div class="br"><button class="btn d" data-del>ลบคำถาม</button><button class="btn" data-ans>ส่งคำตอบ</button></div>' : '') + '</div>';
+    (adm ? '<div class="fld"><label for="ans-' + esc(x.id) + '">' + (x.a ? 'แก้คำตอบ' : 'คำตอบ') + '</label><textarea id="ans-' + esc(x.id) + '" rows="2">' + esc(x.a) + '</textarea></div>' +
+      '<div class="fld"><label for="kw-' + esc(x.id) + '">คีย์ค้นหา (คั่นด้วย , ) ใช้ให้แชทดึงคำถามนี้มาแนะนำ</label><input id="kw-' + esc(x.id) + '" value="' + esc(x.k || '') + '" placeholder="เช่น ลืมใบสัญญา, ใบสัญญาหาย"></div><div class="br"><button class="btn d" data-del>ลบคำถาม</button><button class="btn" data-ans>ส่งคำตอบ</button></div>' : '') + '</div>';
 }
 let ASKS = null;
 function drawAsks() { $('al').innerHTML = ASKS.length ? ASKS.map(x => askItem(x)).join('') : '<span class="mut">ยังไม่มีคำถาม</span>'; }
@@ -428,16 +463,19 @@ function admAsks() {
   $('adm-t').textContent = 'ตอบคำถาม';
   const draw = L => {
     L = L.slice().sort((a, b) => (a.a ? 1 : 0) - (b.a ? 1 : 0));
+    const keep = {}; ab.querySelectorAll('#aqs textarea, #aqs input').forEach(e => keep[e.id] = e.value);   // ข้อความที่กำลังพิมพ์ค้างไว้ในข้ออื่น ไม่ให้หายตอนวาดใหม่
     ab.innerHTML = '<div class="box" id="aqs">' + (L.length ? L.map(x => askItem(x, 1)).join('') : '<span class="mut">ยังไม่มีคำถาม</span>') + '</div>';
+    Object.keys(keep).forEach(k => { const e = $(k); if (e) e.value = keep[k]; });
     $('aqs').onclick = ev => {
       const q = ev.target.closest('.q'), b = ev.target.closest('button'); if (!q || !b) return; const id = q.dataset.id, x = ADC.aAsks.find(y => y.id === id);
       if (b.hasAttribute('data-ans')) {
         const a = $('ans-' + id).value.trim(); if (!a) return notice('ยังไม่ได้พิมพ์คำตอบ', 1);
-        const old = Object.assign({}, x); Object.assign(x, { a: a, by: LS.get('qa.name') || 'แอดมิน', ad: 'เมื่อกี้' }); draw(ADC.aAsks);
-        bg('ส่งคำตอบแล้ว', () => run('aAnswer', PIN, id, a, x.by), () => refresh('aAsks', 'asks', draw), () => { Object.assign(x, old); draw(ADC.aAsks); });
+        const k = $('kw-' + id).value.split(/\s*[,，]\s*/).filter(Boolean).join(', ');
+        const old = Object.assign({}, x); Object.assign(x, { a: a, k: k, by: LS.get('qa.name') || 'แอดมิน', ad: 'เมื่อกี้' }); draw(ADC.aAsks);
+        bg('ส่งคำตอบแล้ว', () => run('aAnswer', PIN, id, a, x.by, k), () => { boot(); refresh('aAsks', 'asks', draw); }, () => { Object.assign(x, old); draw(ADC.aAsks); });
       } else if (b.dataset.sure) {
         const i = ADC.aAsks.indexOf(x); ADC.aAsks.splice(i, 1); draw(ADC.aAsks);
-        bg('ลบคำถามแล้ว', () => run('aAskDel', PIN, id), null, () => refresh('aAsks', 'asks', draw));
+        bg('ลบคำถามแล้ว', () => run('aAskDel', PIN, id), boot, () => refresh('aAsks', 'asks', draw));
       } else { b.dataset.sure = 1; b.textContent = 'กดอีกครั้งเพื่อลบ'; }
     };
   };
