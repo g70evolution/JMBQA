@@ -84,9 +84,17 @@ textarea{resize:vertical}
 .row2{display:flex;gap:8px}.row2>*{flex:1;min-width:0}
 .ov{position:fixed;inset:0;display:none;justify-content:center;background:#F3F5F4;z-index:5}
 .ov.on{display:flex}
-.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#1B2420;color:#fff;padding:8px 16px;border-radius:20px;font-size:13px;display:none;z-index:9;max-width:90%}
 .dot{width:10px;height:10px;border-radius:5px;display:inline-block;margin-right:6px}
 .wv{font-size:12px;color:#D5ECE6;white-space:nowrap}
+.flash{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%) scale(.9);background:rgba(27,36,32,.92);color:#fff;padding:14px 26px;border-radius:14px;font-size:16px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .12s,transform .12s;z-index:10}
+.flash.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.ncs{position:fixed;top:12px;right:12px;display:flex;flex-direction:column;align-items:flex-end;gap:6px;z-index:11;max-width:80%;pointer-events:none}
+.nc{background:#1B2420;color:#fff;padding:8px 14px;border-radius:10px;font-size:13px;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+.nc.bad{background:#B42318}
+.busy{position:fixed;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,transparent,#F7B267,transparent);background-size:50% 100%;background-repeat:no-repeat;opacity:0;z-index:12;animation:bz 1s linear infinite}
+.busy.on{opacity:1}
+@keyframes bz{from{background-position:-50% 0}to{background-position:150% 0}}
+@media (prefers-reduced-motion:reduce){.busy{animation:none;background:#F7B267}}
 .hid{display:none!important}
 .sr{position:absolute;left:-9999px}
 </style>
@@ -150,11 +158,13 @@ textarea{resize:vertical}
   <div class="pg" id="set-b"></div>
 </div></div>
 
-<div class="toast" id="toast" role="status"></div>
+<div class="flash" id="flash" role="status" aria-live="polite"></div>
+<div class="ncs" id="ncs" role="status" aria-live="polite"></div>
+<div class="busy" id="busy" aria-hidden="true"></div>
 
 <script>
 /* ---------- พื้นฐาน ---------- */
-const WEB_VER = '0.07';   // เลขเวอร์ชันหน้าเว็บ เพิ่มทีละ 0.01 ทุกครั้งที่แก้
+const WEB_VER = '0.08';   // เลขเวอร์ชันหน้าเว็บ เพิ่มทีละ 0.01 ทุกครั้งที่แก้
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const num = n => (n === '' || n == null) ? '–' : Number(n).toLocaleString('en-US');
@@ -188,8 +198,6 @@ async function getInfo(kind, key) {   // ใช้ข้อมูลในเค
   if (DATA && DATA.dv === B.dv) return kind === 'p' ? { p: DATA.P[key], notes: notesFor(key) } : { r: DATA.R[key] || [], notes: notesFor(key) };
   return JSON.parse(await run('get', kind, key, ''));
 }
-let tt;
-function toast(t) { const e = $('toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(tt); tt = setTimeout(() => e.style.display = 'none', 2600); }
 let B = null;   // ข้อมูลตั้งต้น { I: ดัชนีรุ่น, Y: คำพ้อง, S: อาการ, last, cfg }
 
 /* ---------- แท็บ ---------- */
@@ -343,130 +351,189 @@ function repCard(r, notes, P) {
     rows(r.list, { g: x => x.res !== 'ผ่าน' ? ' g' : '', v: x => x.res === 'คืน' ? '–' : num(x.p), h: 'ผล / หมายเหตุ', c: x => x.c ? num(x.c) : '–', t: x => esc([x.res, x.sy !== r.s ? x.sy : '', x.nt].filter(Boolean).join(' · ')) }, 5) + '</div>';
 }
 
+/* ---------- แจ้งผลการกด ---------- */
+// กดบันทึกแล้ว: ขึ้นกล่อง "บันทึกแล้ว" กลางจอ 0.5 วิ ทันที แล้วส่งไปเซิร์ฟเวอร์เบื้องหลัง
+// เสร็จจริงแล้วขึ้นป้ายมุมขวาบน เช่น "บันทึกคำพ้องแล้ว" · ไม่สำเร็จขึ้นป้ายสีแดงและโหลดข้อมูลจริงกลับมา
+function flash(t) { const e = $('flash'); e.textContent = t || 'บันทึกแล้ว'; e.classList.add('on'); clearTimeout(flash.t); flash.t = setTimeout(() => e.classList.remove('on'), 500); }
+function notice(t, bad) {
+  const d = document.createElement('div'); d.className = 'nc' + (bad ? ' bad' : ''); d.textContent = t; $('ncs').appendChild(d);
+  setTimeout(() => d.remove(), bad ? 5000 : 2500);
+}
+function bg(done, job, after, undo) {
+  flash(); const n = $('busy'); n.classList.add('on'); bg.n = (bg.n || 0) + 1;
+  return job().then(v => { notice(done); after && after(v); }, e => { notice('ไม่สำเร็จ: ' + e, 1); undo && undo(); })
+    .finally(() => { if (--bg.n <= 0) n.classList.remove('on'); });
+}
+
 /* ---------- ถามทิ้งไว้ ---------- */
 $('an').value = LS.get('qa.name') || '';
 function askItem(x, adm) {
   return '<div class="q" data-id="' + esc(x.id) + '"><div class="qh"><span>' + esc(x.who) + '</span><span>' + esc(x.d) + '</span></div><div>' + esc(x.q) + '</div>' +
-    (x.a ? '<div class="ans">' + esc(x.a) + '<div class="mut">— ' + esc(x.by) + ' ' + esc(x.ad) + '</div></div>' : '<span class="wait">รอแอดมินตอบ</span>') +
+    (x.a ? '<div class="ans">' + esc(x.a) + '<div class="mut">— ' + esc(x.by) + ' ' + esc(x.ad) + '</div></div>' : '<span class="wait">' + (x.sending ? 'กำลังส่ง…' : 'รอแอดมินตอบ') + '</span>') +
     (adm ? '<div class="fld"><label for="ans-' + esc(x.id) + '">' + (x.a ? 'แก้คำตอบ' : 'คำตอบ') + '</label><textarea id="ans-' + esc(x.id) + '" rows="2">' + esc(x.a) + '</textarea></div><div class="br"><button class="btn d" data-del>ลบคำถาม</button><button class="btn" data-ans>ส่งคำตอบ</button></div>' : '') + '</div>';
 }
+let ASKS = null;
+function drawAsks() { $('al').innerHTML = ASKS.length ? ASKS.map(x => askItem(x)).join('') : '<span class="mut">ยังไม่มีคำถาม</span>'; }
 async function loadAsks() {
-  try { const L = JSON.parse(await run('asks')); $('al').innerHTML = L.length ? L.map(x => askItem(x)).join('') : '<span class="mut">ยังไม่มีคำถาม</span>'; }
-  catch (e) { $('al').innerHTML = '<span class="mut">โหลดไม่สำเร็จ: ' + esc(e) + '</span>'; }
+  if (ASKS) drawAsks();
+  try { ASKS = JSON.parse(await run('asks')); drawAsks(); }
+  catch (e) { if (!ASKS) $('al').innerHTML = '<span class="mut">โหลดไม่สำเร็จ: ' + esc(e) + '</span>'; }
 }
-$('af').onsubmit = async e => {
+$('af').onsubmit = e => {
   e.preventDefault(); const n = $('an').value.trim(), q = $('aq').value.trim();
-  if (!n || !q) return toast('ใส่ชื่อและคำถามก่อนนะคะ');
-  LS.set('qa.name', n); $('as').disabled = true;
-  try { await run('ask', n, q); $('aq').value = ''; toast('ส่งคำถามแล้ว'); loadAsks(); } catch (er) { toast('ส่งไม่สำเร็จ: ' + er); }
-  $('as').disabled = false;
+  if (!n || !q) return notice('ใส่ชื่อและคำถามก่อนนะคะ', 1);
+  LS.set('qa.name', n); $('aq').value = '';
+  ASKS = [{ id: '', who: n, q: q, d: 'เมื่อกี้', sending: 1 }].concat(ASKS || []); drawAsks();
+  bg('ส่งคำถามแล้ว', () => run('ask', n, q), loadAsks, () => { $('aq').value = q; loadAsks(); });
 };
 
-/* ---------- PIN ---------- */
-let PIN = '';
-function pinForm(el, done) {
-  el.innerHTML = '<form class="box" id="pf"><div class="fld"><label for="pin">ใส่ PIN เจ้าของร้าน</label><input id="pin" type="password" inputmode="numeric" autocomplete="off"></div><div class="br"><button class="btn">เข้าใช้</button></div></form>';
-  $('pin').focus();
-  $('pf').onsubmit = async e => {
-    e.preventDefault(); const p = $('pin').value.trim();
-    try { await run('login', p); PIN = p; done(); } catch (er) { toast(er); $('pin').value = ''; }
-  };
-}
+/* ---------- หน้าต่างซ้อน ---------- */
+const PIN = '-';   // ปิดการใส่รหัสไว้ (พี่สั่ง 19 ธ.ค. 69) · เซิร์ฟเวอร์ตั้ง QA_REQUIRE_PIN = false
 function openOv(id) { $(id).classList.add('on'); }
 function closeOv() { document.querySelectorAll('.ov').forEach(o => o.classList.remove('on')); }
 // ปุ่มย้อนกลับ: อยู่ในหน้าย่อยของแอดมิน → กลับเมนูแอดมิน, นอกนั้นกลับหน้าแชท
-document.querySelectorAll('[data-back]').forEach(b => b.onclick = () => { if ($('adm').classList.contains('on') && ADM.sub && PIN) admMenu(); else closeOv(); });
+document.querySelectorAll('[data-back]').forEach(b => b.onclick = () => { if ($('adm').classList.contains('on') && ADM.sub) admMenu(); else closeOv(); });
 
 /* ---------- หลังบ้านแอดมิน ---------- */
-const ADM = { sub: '' }, ab = $('adm-b');
-$('b-adm').onclick = () => { openOv('adm'); ADM.sub = ''; $('adm-t').textContent = 'หลังบ้าน (แอดมิน)'; PIN ? admMenu() : pinForm(ab, admMenu); };
-async function admMenu() {
+// ข้อมูลแต่ละหน้าเก็บไว้ (ADC) เปิดซ้ำขึ้นทันที แล้วค่อยโหลดของใหม่มาแทน
+const ADM = { sub: '' }, ADC = {}, ab = $('adm-b');
+$('b-adm').onclick = () => { openOv('adm'); admMenu(); };
+function admMenu() {
   ADM.sub = ''; $('adm-t').textContent = 'หลังบ้าน (แอดมิน)';
   const it = (k, t, s, bd, dis) => '<button class="mi" data-go="' + k + '"' + (dis ? ' disabled' : '') + '><div><b>' + t + '</b><small>' + s + '</small></div>' + (bd ? '<span class="bd">' + bd + '</span>' : '') + '</button>';
-  ab.innerHTML = '<div class="gt">งานที่ต้องทำ</div><div class="menu">' + it('asks', 'ตอบคำถาม', 'คำถามที่พนักงานถามทิ้งไว้', '<span id="nwait">…</span>') + '</div>' +
+  const wait = L => L ? L.filter(x => !x.a).length : null, w = wait(ADC.aAsks);
+  ab.innerHTML = '<div class="gt">งานที่ต้องทำ</div><div class="menu">' + it('asks', 'ตอบคำถาม', 'คำถามที่พนักงานถามทิ้งไว้', '<span id="nwait">' + (w == null ? '…' : w + ' รอตอบ') + '</span>') + '</div>' +
     '<div class="gt">จัดการข้อมูล</div><div class="menu">' + it('man', 'คู่มือ', 'สร้าง แก้ไข ติดแท็ก · ทำในรอบถัดไป', '', 1) + it('syn', 'คำพ้อง', 'คำที่พนักงานพิมพ์ แล้วให้หมายถึงอะไร') +
     it('notes', 'คอมเมนต์ต่อรุ่น', 'ข้อความแอดมิน และเวลาซ่อมโดยประมาณ ที่โชว์ในคำตอบ') + it('miss', 'คำที่ค้นไม่เจอ', 'พนักงานพิมพ์แล้วแอปตอบไม่ได้') + '</div>';
-  try { const L = JSON.parse(await run('aAsks', PIN)), n = L.filter(x => !x.a).length; ADM.asks = L; const e = $('nwait'); if (e) n ? e.textContent = n + ' รอตอบ' : e.parentNode.remove(); } catch (e) {}
+  if (w === 0) $('nwait').parentNode.remove();
+  run('aAsks', PIN).then(j => { ADC.aAsks = JSON.parse(j); const e = $('nwait'), n = wait(ADC.aAsks); if (e && !ADM.sub) n ? e.textContent = n + ' รอตอบ' : e.parentNode.remove(); }).catch(() => {});
 }
-ab.addEventListener('click', async e => {
-  const g = e.target.closest('[data-go]'); if (g && !g.disabled) { ADM.sub = g.dataset.go; return ({ asks: admAsks, syn: admSyn, notes: admNotes, miss: admMiss })[ADM.sub](); }
+ab.addEventListener('click', e => {
+  const g = e.target.closest('[data-go]'); if (g && !g.disabled) { ADM.sub = g.dataset.go; ({ asks: admAsks, syn: admSyn, notes: admNotes, miss: admMiss })[ADM.sub](); }
 });
-async function load(fn, ...a) { ab.innerHTML = '<span class="mut">กำลังโหลด…</span>'; try { return JSON.parse(await run(fn, PIN, ...a)); } catch (e) { ab.innerHTML = '<div class="box">โหลดไม่สำเร็จ: ' + esc(e) + '</div>'; throw e; } }
-async function admAsks() {
+// เปิดหน้าย่อย: มีข้อมูลเดิมก็วาดเลย แล้วโหลดใหม่เบื้องหลัง (ไม่ล้างสิ่งที่กำลังพิมพ์อยู่)
+function page(fn, sub, draw) {
+  const L = ADC[fn];
+  if (L) draw(L, true); else ab.innerHTML = '<div class="box"><span class="mut">กำลังโหลด…</span></div>';
+  return refresh(fn, sub, draw);
+}
+function refresh(fn, sub, draw) {
+  return run(fn, PIN).then(j => { ADC[fn] = JSON.parse(j); if (ADM.sub === sub) draw(ADC[fn], false); })
+    .catch(e => { if (!ADC[fn] && ADM.sub === sub) ab.innerHTML = '<div class="box">โหลดไม่สำเร็จ: ' + esc(e) + '</div>'; });
+}
+// วาดเฉพาะรายการ ถ้าฟอร์มด้านบนมีอยู่แล้ว (ไม่ล้างช่องที่กำลังพิมพ์)
+function listOnly(id, form) { return !!$(id) && !form; }
+
+function admAsks() {
   $('adm-t').textContent = 'ตอบคำถาม';
-  const L = await load('aAsks'); L.sort((a, b) => (a.a ? 1 : 0) - (b.a ? 1 : 0));
-  ab.innerHTML = '<div class="box" id="aqs">' + (L.length ? L.map(x => askItem(x, 1)).join('') : '<span class="mut">ยังไม่มีคำถาม</span>') + '</div>';
-  $('aqs').onclick = async ev => {
-    const q = ev.target.closest('.q'), b = ev.target.closest('button'); if (!q || !b) return; const id = q.dataset.id;
-    b.disabled = true;
-    try {
-      if (b.hasAttribute('data-ans')) { await run('aAnswer', PIN, id, $('ans-' + id).value, LS.get('qa.name') || 'แอดมิน'); toast('ตอบแล้ว'); admAsks(); }
-      else if (b.dataset.sure) { await run('aAskDel', PIN, id); toast('ลบแล้ว'); q.remove(); }
-      else { b.dataset.sure = 1; b.textContent = 'กดอีกครั้งเพื่อลบ'; b.disabled = false; }
-    } catch (er) { toast(er); b.disabled = false; }
+  const draw = L => {
+    L = L.slice().sort((a, b) => (a.a ? 1 : 0) - (b.a ? 1 : 0));
+    ab.innerHTML = '<div class="box" id="aqs">' + (L.length ? L.map(x => askItem(x, 1)).join('') : '<span class="mut">ยังไม่มีคำถาม</span>') + '</div>';
+    $('aqs').onclick = ev => {
+      const q = ev.target.closest('.q'), b = ev.target.closest('button'); if (!q || !b) return; const id = q.dataset.id, x = ADC.aAsks.find(y => y.id === id);
+      if (b.hasAttribute('data-ans')) {
+        const a = $('ans-' + id).value.trim(); if (!a) return notice('ยังไม่ได้พิมพ์คำตอบ', 1);
+        const old = Object.assign({}, x); Object.assign(x, { a: a, by: LS.get('qa.name') || 'แอดมิน', ad: 'เมื่อกี้' }); draw(ADC.aAsks);
+        bg('ส่งคำตอบแล้ว', () => run('aAnswer', PIN, id, a, x.by), () => refresh('aAsks', 'asks', draw), () => { Object.assign(x, old); draw(ADC.aAsks); });
+      } else if (b.dataset.sure) {
+        const i = ADC.aAsks.indexOf(x); ADC.aAsks.splice(i, 1); draw(ADC.aAsks);
+        bg('ลบคำถามแล้ว', () => run('aAskDel', PIN, id), null, () => refresh('aAsks', 'asks', draw));
+      } else { b.dataset.sure = 1; b.textContent = 'กดอีกครั้งเพื่อลบ'; }
+    };
   };
+  page('aAsks', 'asks', draw);
 }
-async function admSyn() {
+function admSyn(pre) {
   $('adm-t').textContent = 'คำพ้อง';
-  const L = await load('aSyn');
-  ab.innerHTML = '<form class="box" id="sf"><b>เพิ่มหรือแก้คำพ้อง</b><div class="row2"><div class="fld"><label for="sw">คำที่พิมพ์</label><input id="sw" placeholder="เช่น จอ"></div><div class="fld"><label for="sm">หมายถึง</label><input id="sm" placeholder="เช่น เปลี่ยนจอ"></div></div>' +
-    '<div class="fld"><label for="st">ชนิด</label><select id="st"><option>อาการ</option><option>ยี่ห้อ</option><option>รุ่น</option><option>คำสั่ง</option></select></div><span class="mut">ชนิด "คำสั่ง" ใช้ความหมาย จำนำ หรือ ซ่อม · ถ้าคำซ้ำของเดิม จะแก้ของเดิม</span><div class="br"><button class="btn">บันทึก</button></div></form>' +
-    '<div class="box" id="sl">' + (L.length ? L.map(x => '<div class="q" data-row="' + x.row + '" data-w="' + esc(x.w) + '"><div class="qh"><span><b style="color:#1B2420">' + esc(x.w) + '</b> → ' + esc(x.m) + '</span><span>' + esc(x.t) + '</span></div><div class="br"><button class="btn l" data-ed>แก้</button><button class="btn d" data-del>ลบ</button></div></div>').join('') : '<span class="mut">ยังไม่มีคำพ้อง</span>') + '</div>';
-  $('sf').onsubmit = async ev => { ev.preventDefault(); try { await run('aSynSave', PIN, $('sw').value, $('sm').value, $('st').value); toast('บันทึกแล้ว'); B = null; boot(); admSyn(); } catch (er) { toast(er); } };
-  $('sl').onclick = async ev => {
-    const q = ev.target.closest('.q'), b = ev.target.closest('button'); if (!q || !b) return; const x = L.find(y => y.row == q.dataset.row);
-    if (b.hasAttribute('data-ed')) { $('sw').value = x.w; $('sm').value = x.m; $('st').value = x.t || 'อาการ'; $('sw').focus(); return; }
-    if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'กดอีกครั้งเพื่อลบ'; return; }
-    try { await run('aSynDel', PIN, x.row, x.w); toast('ลบแล้ว'); boot(); admSyn(); } catch (er) { toast(er); }
+  const item = x => '<div class="q" data-w="' + esc(x.w) + '"><div class="qh"><span><b style="color:#1B2420">' + esc(x.w) + '</b> → ' + esc(x.m) + '</span><span>' + esc(x.t) + (x.row ? '' : ' · กำลังบันทึก…') + '</span></div><div class="br"><button class="btn l" data-ed>แก้</button><button class="btn d" data-del>ลบ</button></div></div>';
+  const draw = (L, first) => {
+    if (!$('sf') || first) ab.innerHTML = '<form class="box" id="sf"><b>เพิ่มหรือแก้คำพ้อง</b><div class="row2"><div class="fld"><label for="sw">คำที่พิมพ์</label><input id="sw" placeholder="เช่น จอ"></div><div class="fld"><label for="sm">หมายถึง</label><input id="sm" placeholder="เช่น เปลี่ยนจอ"></div></div>' +
+      '<div class="fld"><label for="st">ชนิด</label><select id="st"><option>อาการ</option><option>ยี่ห้อ</option><option>รุ่น</option><option>คำสั่ง</option></select></div><span class="mut">ชนิด "คำสั่ง" ใช้ความหมาย จำนำ หรือ ซ่อม · ถ้าคำซ้ำของเดิม จะแก้ของเดิม</span><div class="br"><button class="btn">บันทึก</button></div></form><div class="box" id="sl"></div>';
+    $('sl').innerHTML = L.length ? L.map(item).join('') : '<span class="mut">ยังไม่มีคำพ้อง</span>';
+    $('sf').onsubmit = ev => {
+      ev.preventDefault(); const w = $('sw').value.trim(), m = $('sm').value.trim(), t = $('st').value;
+      if (!w || !m) return notice('กรอกทั้งคำที่พิมพ์และความหมาย', 1);
+      const L2 = ADC.aSyn, ex = L2.find(y => y.w.toUpperCase() === w.toUpperCase());
+      if (ex) Object.assign(ex, { m: m, t: t }); else L2.push({ row: 0, w: w, m: m, t: t });
+      $('sw').value = $('sm').value = ''; draw(L2);
+      bg('บันทึกคำพ้องแล้ว', () => run('aSynSave', PIN, w, m, t), () => { boot(); refresh('aSyn', 'syn', draw); }, () => refresh('aSyn', 'syn', draw));
+    };
+    $('sl').onclick = ev => {
+      const q = ev.target.closest('.q'), b = ev.target.closest('button'); if (!q || !b) return; const x = ADC.aSyn.find(y => y.w === q.dataset.w);
+      if (b.hasAttribute('data-ed')) { $('sw').value = x.w; $('sm').value = x.m; $('st').value = x.t || 'อาการ'; $('sw').focus(); ab.scrollTop = 0; return; }
+      if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'กดอีกครั้งเพื่อลบ'; return; }
+      if (!x.row) return notice('รอบันทึกเสร็จก่อนค่อยลบนะคะ', 1);
+      ADC.aSyn.splice(ADC.aSyn.indexOf(x), 1); draw(ADC.aSyn);
+      bg('ลบคำพ้องแล้ว', () => run('aSynDel', PIN, x.row, x.w), () => { boot(); refresh('aSyn', 'syn', draw); }, () => refresh('aSyn', 'syn', draw));
+    };
   };
+  const p = page('aSyn', 'syn', draw);
+  if (pre) { const fill = () => { if ($('sw')) { $('sw').value = pre; $('sm').focus(); } }; fill(); p.then(fill); }
 }
-async function admNotes(pre) {
+function admNotes() {
   $('adm-t').textContent = 'คอมเมนต์ต่อรุ่น';
-  const L = await load('aNotes'); let ed = null;
-  ab.innerHTML = '<form class="box" id="nf"><b id="nft">เพิ่มคอมเมนต์</b><div class="row2"><div class="fld"><label for="nb">ยี่ห้อ</label><input id="nb" placeholder="OPPO"></div><div class="fld"><label for="nm">รุ่น (ว่าง = ทั้งยี่ห้อ)</label><input id="nm" placeholder="A15"></div></div>' +
-    '<div class="row2"><div class="fld"><label for="ntp">เรื่อง</label><select id="ntp"><option>ทั่วไป</option><option>จำนำ</option><option>ซ่อม</option></select></div><div class="fld"><label for="nsy">อาการ (ถ้ามี)</label><input id="nsy" list="syms" placeholder="เปลี่ยนจอ"></div></div>' +
-    '<datalist id="syms">' + (B ? B.S.map(s => '<option value="' + esc(s) + '">').join('') : '') + '</datalist>' +
-    '<div class="fld"><label for="ntx">ข้อความ</label><textarea id="ntx" rows="3"></textarea></div><div class="fld"><label for="ndu">เวลาซ่อมโดยประมาณ (ถ้ามี)</label><input id="ndu" placeholder="เช่น 1 ชม."></div>' +
-    '<div class="br"><button type="button" class="btn l hid" id="ncx">ยกเลิกแก้</button><button class="btn">บันทึก</button></div></form>' +
-    '<div class="box" id="nl">' + (L.length ? L.map(x => '<div class="q" data-row="' + x.row + '"><div class="qh"><span><b style="color:#1B2420">' + esc(x.b + ' ' + (x.m || '(ทั้งยี่ห้อ)')) + '</b> · ' + esc(x.topic) + (x.sym ? ' · ' + esc(x.sym) : '') + '</span><span>' + esc(x.d) + '</span></div><div style="white-space:pre-wrap">' + esc(x.t) + '</div>' + (x.dur ? '<span class="mut">เวลาซ่อม ' + esc(x.dur) + '</span>' : '') + '<div class="br"><button class="btn l" data-ed>แก้</button><button class="btn d" data-del>ลบ</button></div></div>').join('') : '<span class="mut">ยังไม่มีคอมเมนต์</span>') + '</div>';
+  let ed = null;
+  const item = x => '<div class="q" data-i="' + ADC.aNotes.indexOf(x) + '"><div class="qh"><span><b style="color:#1B2420">' + esc(x.b + ' ' + (x.m || '(ทั้งยี่ห้อ)')) + '</b> · ' + esc(x.topic) + (x.sym ? ' · ' + esc(x.sym) : '') + '</span><span>' + (x.row ? esc(x.d) : 'กำลังบันทึก…') + '</span></div><div style="white-space:pre-wrap">' + esc(x.t) + '</div>' + (x.dur ? '<span class="mut">เวลาซ่อม ' + esc(x.dur) + '</span>' : '') + '<div class="br"><button class="btn l" data-ed>แก้</button><button class="btn d" data-del>ลบ</button></div></div>';
   const set = x => { ed = x; $('nb').value = x ? x.b : ''; $('nm').value = x ? x.m : ''; $('ntp').value = x ? x.topic || 'ทั่วไป' : 'ทั่วไป'; $('nsy').value = x ? x.sym : ''; $('ntx').value = x ? x.t : ''; $('ndu').value = x ? x.dur : ''; $('nft').textContent = x ? 'แก้คอมเมนต์' : 'เพิ่มคอมเมนต์'; $('ncx').classList.toggle('hid', !x); };
-  $('ncx').onclick = () => set(null);
-  $('nf').onsubmit = async ev => {
-    ev.preventDefault();
-    try { await run('aNoteSave', PIN, ed ? ed.row : 0, ed ? ed.t : '', { b: $('nb').value, m: $('nm').value, topic: $('ntp').value, sym: $('nsy').value, t: $('ntx').value, dur: $('ndu').value }); toast('บันทึกแล้ว'); boot(); admNotes(); } catch (er) { toast(er); }
+  const draw = (L, first) => {
+    if (!$('nf') || first) {
+      ab.innerHTML = '<form class="box" id="nf"><b id="nft">เพิ่มคอมเมนต์</b><div class="row2"><div class="fld"><label for="nb">ยี่ห้อ</label><input id="nb" placeholder="OPPO"></div><div class="fld"><label for="nm">รุ่น (ว่าง = ทั้งยี่ห้อ)</label><input id="nm" placeholder="A15"></div></div>' +
+        '<div class="row2"><div class="fld"><label for="ntp">เรื่อง</label><select id="ntp"><option>ทั่วไป</option><option>จำนำ</option><option>ซ่อม</option></select></div><div class="fld"><label for="nsy">อาการ (ถ้ามี)</label><input id="nsy" list="syms" placeholder="เปลี่ยนจอ"></div></div>' +
+        '<datalist id="syms">' + (B ? B.S.map(s => '<option value="' + esc(s) + '">').join('') : '') + '</datalist>' +
+        '<div class="fld"><label for="ntx">ข้อความ</label><textarea id="ntx" rows="3"></textarea></div><div class="fld"><label for="ndu">เวลาซ่อมโดยประมาณ (ถ้ามี)</label><input id="ndu" placeholder="เช่น 1 ชม."></div>' +
+        '<div class="br"><button type="button" class="btn l hid" id="ncx">ยกเลิกแก้</button><button class="btn">บันทึก</button></div></form><div class="box" id="nl"></div>';
+      $('ncx').onclick = () => set(null);
+      $('nf').onsubmit = ev => {
+        ev.preventDefault();
+        const n = { b: $('nb').value.trim().toUpperCase(), m: $('nm').value.trim().toUpperCase(), topic: $('ntp').value, sym: $('nsy').value.trim(), t: $('ntx').value.trim(), dur: $('ndu').value.trim() };
+        if (!n.b) return notice('กรอกยี่ห้ออย่างน้อย', 1);
+        const L2 = ADC.aNotes, was = ed, row = ed ? ed.row : 0, oldT = ed ? ed.t : '';
+        if (was) Object.assign(was, n, { row: 0 }); else L2.push(Object.assign({ row: 0 }, n));
+        set(null); draw(L2);
+        bg('บันทึกคอมเมนต์แล้ว', () => run('aNoteSave', PIN, row, oldT, n), () => { boot(); refresh('aNotes', 'notes', draw); }, () => refresh('aNotes', 'notes', draw));
+      };
+    }
+    $('nl').innerHTML = L.length ? L.map(item).join('') : '<span class="mut">ยังไม่มีคอมเมนต์</span>';
+    $('nl').onclick = ev => {
+      const q = ev.target.closest('.q'), b = ev.target.closest('button'); if (!q || !b) return; const x = ADC.aNotes[+q.dataset.i];
+      if (!x.row) return notice('รอบันทึกเสร็จก่อนนะคะ', 1);
+      if (b.hasAttribute('data-ed')) { set(x); ab.scrollTop = 0; return; }
+      if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'กดอีกครั้งเพื่อลบ'; return; }
+      ADC.aNotes.splice(ADC.aNotes.indexOf(x), 1); draw(ADC.aNotes);
+      bg('ลบคอมเมนต์แล้ว', () => run('aNoteDel', PIN, x.row, x.t), () => { boot(); refresh('aNotes', 'notes', draw); }, () => refresh('aNotes', 'notes', draw));
+    };
   };
-  $('nl').onclick = async ev => {
-    const q = ev.target.closest('.q'), b = ev.target.closest('button'); if (!q || !b) return; const x = L.find(y => y.row == q.dataset.row);
-    if (b.hasAttribute('data-ed')) { set(x); ab.scrollTop = 0; return; }
-    if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'กดอีกครั้งเพื่อลบ'; return; }
-    try { await run('aNoteDel', PIN, x.row, x.t); toast('ลบแล้ว'); boot(); admNotes(); } catch (er) { toast(er); }
-  };
+  page('aNotes', 'notes', draw);
 }
-async function admMiss() {
+function admMiss() {
   $('adm-t').textContent = 'คำที่ค้นไม่เจอ';
-  const L = await load('aMiss');
-  ab.innerHTML = '<div class="box"><span class="mut">คำที่ควรเพิ่มเป็นคำพ้อง กด "เพิ่มคำพ้อง" แล้วกรอกความหมาย · คำที่จัดการแล้วกดลบออกได้</span></div><div class="box" id="ml">' +
-    (L.length ? L.map(x => '<div class="q" data-row="' + x.row + '"><div class="qh"><span><b style="color:#1B2420">' + esc(x.q) + '</b></span><span>' + x.n + ' ครั้ง · ' + esc(x.d) + '</span></div><div class="br"><button class="btn l" data-syn>เพิ่มคำพ้อง</button><button class="btn d" data-del>ลบ</button></div></div>').join('') : '<span class="mut">ยังไม่มีคำที่ค้นไม่เจอ</span>') + '</div>';
-  $('ml').onclick = async ev => {
-    const q = ev.target.closest('.q'), b = ev.target.closest('button'); if (!q || !b) return; const x = L.find(y => y.row == q.dataset.row);
-    if (b.hasAttribute('data-syn')) { ADM.sub = 'syn'; await admSyn(); $('sw').value = x.q; $('sm').focus(); return; }
-    try { await run('aMissDel', PIN, x.row, x.q); q.remove(); } catch (er) { toast(er); }
+  const draw = L => {
+    ab.innerHTML = '<div class="box"><span class="mut">คำที่ควรเพิ่มเป็นคำพ้อง กด "เพิ่มคำพ้อง" แล้วกรอกความหมาย · คำที่จัดการแล้วกดลบออกได้</span></div><div class="box" id="ml">' +
+      (L.length ? L.map((x, i) => '<div class="q" data-i="' + i + '"><div class="qh"><span><b style="color:#1B2420">' + esc(x.q) + '</b></span><span>' + x.n + ' ครั้ง · ' + esc(x.d) + '</span></div><div class="br"><button class="btn l" data-syn>เพิ่มคำพ้อง</button><button class="btn d" data-del>ลบ</button></div></div>').join('') : '<span class="mut">ยังไม่มีคำที่ค้นไม่เจอ</span>') + '</div>';
+    $('ml').onclick = ev => {
+      const q = ev.target.closest('.q'), b = ev.target.closest('button'); if (!q || !b) return; const x = ADC.aMiss[+q.dataset.i];
+      if (b.hasAttribute('data-syn')) { ADM.sub = 'syn'; return admSyn(x.q); }
+      ADC.aMiss.splice(+q.dataset.i, 1); draw(ADC.aMiss);
+      bg('ลบคำแล้ว', () => run('aMissDel', PIN, x.row, x.q), () => refresh('aMiss', 'miss', draw), () => refresh('aMiss', 'miss', draw));
+    };
   };
+  page('aMiss', 'miss', draw);
 }
 
 /* ---------- ตั้งค่า ---------- */
-const sb = $('set-b');
+const sb = $('set-b'); let SETC = null;
 $('b-set').onclick = () => { openOv('set'); setPage(); };
 async function setPage() {
-  sb.innerHTML = '<span class="mut">กำลังโหลด…</span>';
-  let S; try { S = JSON.parse(await run('sGet')); } catch (e) { sb.innerHTML = '<div class="box">โหลดไม่สำเร็จ: ' + esc(e) + '</div>'; return; }
+  if (SETC) drawSet(SETC); else sb.innerHTML = '<div class="box"><span class="mut">กำลังโหลด…</span></div>';
+  try { SETC = JSON.parse(await run('sGet')); if ($('set').classList.contains('on')) drawSet(SETC); } catch (e) { if (!SETC) sb.innerHTML = '<div class="box">โหลดไม่สำเร็จ: ' + esc(e) + '</div>'; }
+}
+function drawSet(S) {
   const c = S.cfg, L = S.last, opt = (a, v) => a.map(x => '<option' + (x == v ? ' selected' : '') + '>' + x + '</option>').join('');
   const hrs = Array.from({ length: 24 }, (_, i) => i);
-  sb.innerHTML = '<div class="box hid" id="spinb"><div class="fld"><label for="spin">ใส่ PIN เจ้าของร้าน แล้วกดปุ่มอีกครั้ง</label><input id="spin" type="password" inputmode="numeric" autocomplete="off"></div></div>' +
-    '<div class="gt">อัปเดตข้อมูล</div><div class="box">' +
+  sb.innerHTML = '<div class="gt">อัปเดตข้อมูล</div><div class="box">' +
     (L ? '<div><span class="dot" style="background:' + (L.ok ? '#1F8A4C' : '#C2410C') + '"></span>อัปเดตล่าสุด ' + esc(L.d) + ' · ' + (L.ok ? 'สำเร็จ' : 'ผิดพลาด: ' + esc(L.err)) + '</div>' : '<div>ยังไม่เคยอัปเดต</div>') +
     '<div class="fld"><label for="sh">เวลาอัปเดตอัตโนมัติ (ทุกวัน)</label><select id="sh">' + hrs.map(h => '<option value="' + h + '"' + (h == c.hour ? ' selected' : '') + '>' + String(h).padStart(2, '0') + ':00</option>').join('') + '</select></div>' +
-    '<button class="btn" id="srun">อัปเดตข้อมูลตอนนี้</button><span class="mut" style="margin-top:-4px">ใช้เวลาประมาณ 1 นาที ระหว่างนั้นแอปยังใช้ข้อมูลเดิมได้</span>' +
+    '<button class="btn" id="srun"' + (setPage.running ? ' disabled' : '') + '>' + (setPage.running ? 'กำลังอัปเดต…' : 'อัปเดตข้อมูลตอนนี้') + '</button><span class="mut" style="margin-top:-4px">ใช้เวลาประมาณ 1 นาที ระหว่างนั้นแอปยังใช้ข้อมูลเดิมได้</span>' +
     '<button class="chip" id="slog" style="align-self:flex-start">ดูบันทึกการรัน</button><div id="slogb"></div></div>' +
     '<div class="gt">คำตอบ</div><div class="box"><div class="row2"><div class="fld"><label for="spk">จำนำ แสดงกี่รายการล่าสุด</label><select id="spk">' + opt([5, 10, 15, 20], c.pk) + '</select></div>' +
     '<div class="fld"><label for="srk">ซ่อม แสดงกี่งานล่าสุด</label><select id="srk">' + opt([3, 5, 10, 15], c.rk) + '</select></div></div>' +
@@ -474,34 +541,28 @@ async function setPage() {
     '<span class="mut" style="margin-top:-4px">กันข้อมูลที่บันทึกผิดหรือสะกดผิด รุ่นที่ตัดออกจะถามไม่เจอ</span></div>' +
     '<div class="br"><button class="btn" id="ssave">บันทึกการตั้งค่า</button></div>' +
     '<div class="box"><a href="' + esc(S.url) + '" target="_blank" rel="noopener">เปิดชีทสรุปถามตอบ</a></div>';
-  // ปุ่มที่เปลี่ยนค่า ต้องใส่ PIN ก่อน (ใส่ครั้งเดียว ใช้ได้จนปิดหน้า)
-  const needPin = async () => {
-    if (PIN) return true;
-    const p = $('spin').value.trim(); $('spinb').classList.remove('hid');
-    if (!p) { $('spin').focus(); toast('ใส่ PIN ก่อนนะคะ'); return false; }
-    try { await run('login', p); PIN = p; $('spinb').classList.add('hid'); return true; } catch (e) { toast(e); return false; }
+  $('srun').onclick = () => {
+    const b = $('srun'); b.disabled = true; b.textContent = 'กำลังอัปเดต…'; setPage.running = 1;
+    notice('เริ่มอัปเดตข้อมูลแล้ว ใช้เวลาประมาณ 1 นาที');
+    run('sRun', PIN).then(() => { notice('อัปเดตข้อมูลเสร็จแล้ว'); B = null; boot(); }, e => notice('อัปเดตไม่สำเร็จ: ' + e, 1))
+      .finally(() => { setPage.running = 0; if ($('set').classList.contains('on')) setPage(); });
   };
-  $('srun').onclick = async () => {
-    if (!await needPin()) return; const b = $('srun'); b.disabled = true; b.textContent = 'กำลังอัปเดต…';
-    try { await run('sRun', PIN); toast('อัปเดตเสร็จแล้ว'); B = null; boot(); setPage(); } catch (e) { toast('อัปเดตไม่สำเร็จ: ' + e); b.disabled = false; b.textContent = 'อัปเดตข้อมูลตอนนี้'; }
-  };
-  $('ssave').onclick = async () => {
-    if (!await needPin()) return;
-    try {
-      const r = JSON.parse(await run('sSave', PIN, { hour: $('sh').value, pk: $('spk').value, rk: $('srk').value, min: $('smin').value }));
-      toast(r.rerun ? 'บันทึกแล้ว กด "อัปเดตข้อมูลตอนนี้" เพื่อใช้ค่าใหม่' : 'บันทึกแล้ว');
-    } catch (e) { toast(e); }
+  $('ssave').onclick = () => {
+    const c2 = { hour: +$('sh').value, pk: +$('spk').value, rk: +$('srk').value, min: +$('smin').value };
+    Object.assign(S.cfg, c2);
+    bg('บันทึกการตั้งค่าแล้ว', () => run('sSave', PIN, c2).then(JSON.parse), r => { if (r.rerun) notice('กด "อัปเดตข้อมูลตอนนี้" เพื่อใช้ค่าใหม่'); }, () => { SETC = null; setPage(); });
   };
   $('slog').onclick = async () => {
+    $('slogb').innerHTML = '<span class="mut">กำลังโหลด…</span>';
     try {
       const G = JSON.parse(await run('sLog'));
-      $('slogb').innerHTML = '<div class="ls">' + G.map(x => '<div class="r' + (x.ok ? '' : ' g') + '"><span style="width:96px">' + esc(x.d) + '</span><span>' + (x.ok ? 'สำเร็จ' : 'ผิดพลาด') + '</span><span>' + (x.ok ? 'จำนำ ' + num(x.p) + ' รุ่น · ซ่อม ' + num(x.r) + ' แถว · ' + x.sec + ' วิ' : esc(x.err)) + '</span></div>').join('') + '</div>';
-    } catch (e) { toast(e); }
+      $('slogb').innerHTML = '<div class="ls">' + G.map(x => '<div class="r' + (x.ok ? '' : ' g') + '"><span class="d" style="width:96px">' + esc(x.d) + '</span><span class="t">' + (x.ok ? 'สำเร็จ · จำนำ ' + num(x.p) + ' รุ่น · ซ่อม ' + num(x.r) + ' แถว · ' + x.sec + ' วิ' : 'ผิดพลาด: ' + esc(x.err)) + '</span></div>').join('') + '</div>';
+    } catch (e) { $('slogb').innerHTML = ''; notice('โหลดไม่สำเร็จ: ' + e, 1); }
   };
 }
 
 /* ---------- เริ่มต้น ---------- */
-function setBoot(j) { B = JSON.parse(j); if (B.np && !PIN) PIN = '-'; /* เซิร์ฟเวอร์ปิดการใส่ PIN ไว้ */ if (!QK.b) quick(); $('upd').textContent = B.last ? 'ข้อมูลอัปเดต ' + B.last : 'ยังไม่มีข้อมูลสรุป'; $('ver').textContent = 'หน้าเว็บ v' + WEB_VER + ' · เซิร์ฟเวอร์ v' + B.v; }
+function setBoot(j) { B = JSON.parse(j); if (!QK.b) quick(); $('upd').textContent = B.last ? 'ข้อมูลอัปเดต ' + B.last : 'ยังไม่มีข้อมูลสรุป'; $('ver').textContent = 'หน้าเว็บ v' + WEB_VER + ' · เซิร์ฟเวอร์ v' + B.v; }
 async function boot() {
   try { const j = await run('boot'); LS.set('qa.boot', j); setBoot(j); loadData(); }
   catch (e) { if (!B) $('upd').textContent = 'โหลดข้อมูลไม่สำเร็จ ลองรีเฟรชหน้า'; }
