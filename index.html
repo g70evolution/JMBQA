@@ -105,12 +105,7 @@ textarea{resize:vertical}
 
   <div id="v-chat" class="body" aria-live="polite"></div>
   <div id="f-chat" class="ft">
-    <div class="chips" id="quick">
-      <button class="chip" data-q="จำ ">จำ …</button>
-      <button class="chip" data-q="ซ่อม จอ ">ซ่อม จอ …</button>
-      <button class="chip" data-q="ซ่อม แบต ">ซ่อม แบต …</button>
-      <button class="chip" data-tabgo="man">คู่มือ</button>
-    </div>
+    <div class="chips" id="quick"></div>
     <form class="inr" id="qf">
       <label for="qi" class="sr">พิมพ์คำถาม</label>
       <input id="qi" autocomplete="off" placeholder="พิมพ์ เช่น จำ oppo a15">
@@ -215,12 +210,35 @@ chat.addEventListener('click', e => {
   else if (b.dataset.more) { b.parentNode.querySelectorAll('.r.hid').forEach(x => x.classList.remove('hid')); b.remove(); }
   else if (b.dataset.sym) { const d = SYMD[b.dataset.sym]; if (d) add(repCard(d.r, d.notes, d.q)); }
 });
+// ปุ่มแนะนำเหนือช่องพิมพ์: เลือกคำสั่ง → ยี่ห้อ → รุ่น (เรียงตามจำนวนที่บันทึกใน 6 เดือนล่าสุด มากไปน้อย)
+const QK = { kind: '', pre: '', b: '' };
+const chip = (t, a) => '<button type="button" class="chip' + (a.s ? ' s' : '') + '"' + Object.keys(a).filter(k => k !== 's').map(k => ' data-' + k + '="' + esc(a[k]) + '"').join('') + '>' + esc(t) + '</button>';
+function rankOf(r) { return QK.kind === 'p' ? [r[6], r[3]] : [r[7], r[4]]; }   // [จำนวน 6 เดือน, จำนวนทั้งหมด]
+function quick() {
+  const q = $('quick');
+  if (!QK.kind) { q.innerHTML = chip('จำ', { k: 'p', pre: 'จำ' }) + chip('ซ่อม จอ', { k: 'r', pre: 'ซ่อม จอ' }) + chip('ซ่อม แบต', { k: 'r', pre: 'ซ่อม แบต' }) + chip('ซ่อม', { k: 'r', pre: 'ซ่อม' }) + chip('คู่มือ', { tabgo: 'man' }); return; }
+  const I = (B ? B.I : []).filter(r => rankOf(r)[1] > 0);
+  let h = chip('✕ ล้าง', { reset: 1 });
+  if (!QK.b) {
+    const T = {}; I.forEach(r => { const k = rankOf(r), o = T[r[0]] = T[r[0]] || [0, 0]; o[0] += k[0]; o[1] += k[1]; });
+    h += Object.keys(T).sort((a, b) => T[b][0] - T[a][0] || T[b][1] - T[a][1]).slice(0, 15).map(b => chip(b, { b: b, s: 1 })).join('');
+  } else {
+    h += chip('← ยี่ห้ออื่น', { back: 1 }) + I.filter(r => r[0] === QK.b).sort((a, b) => rankOf(b)[0] - rankOf(a)[0] || rankOf(b)[1] - rankOf(a)[1]).slice(0, 20).map(r => chip(r[1], { m: r[1], s: 1 })).join('');
+  }
+  q.innerHTML = h;
+}
+function quickReset() { QK.kind = QK.pre = QK.b = ''; quick(); }
 $('quick').addEventListener('click', e => {
-  const b = e.target.closest('.chip'); if (!b) return;
-  if (b.dataset.tabgo) return tab(b.dataset.tabgo);
-  $('qi').value = b.dataset.q; $('qi').focus();
+  const b = e.target.closest('.chip'); if (!b) return; const d = b.dataset, qi = $('qi');
+  if (d.tabgo) return tab(d.tabgo);
+  if (d.reset) { qi.value = ''; return quickReset(); }
+  if (d.k) { QK.kind = d.k; QK.pre = d.pre; QK.b = ''; qi.value = d.pre + ' '; }
+  else if (d.back) { QK.b = ''; qi.value = QK.pre + ' '; }
+  else if (d.b) { QK.b = d.b; qi.value = QK.pre + ' ' + d.b.toLowerCase() + ' '; }
+  else if (d.m) { const q = QK.pre + ' ' + QK.b.toLowerCase() + ' ' + d.m.toLowerCase(); qi.value = ''; quickReset(); return ask(q); }
+  quick();
 });
-$('qf').onsubmit = e => { e.preventDefault(); const q = $('qi').value.trim(); if (q) { $('qi').value = ''; ask(q); } };
+$('qf').onsubmit = e => { e.preventDefault(); const q = $('qi').value.trim(); if (q) { $('qi').value = ''; quickReset(); ask(q); } };
 
 // แยกคำถาม → ประเภท (p จำนำ / r ซ่อม) + อาการ + ข้อความรุ่น
 const isLat = w => /[A-Za-z0-9]/.test(w);
@@ -241,7 +259,10 @@ function parse(q) {
   if (!sym) for (const s of B.S.slice().sort((a, b) => b.length - a.length)) { const S = s.toUpperCase(); if (S && t.indexOf(S) >= 0) { sym = s; t = t.replace(S, ' '); break; } }
   const toks = t.split(' ').filter(Boolean);
   const thai = toks.filter(w => !isLat(w)).join(' ');   // คำไทยที่เหลือ (อาจเป็นอาการแบบย่อ)
-  const mtxt = toks.filter(isLat).join('').replace(/[^A-Z0-9ก-๙]/g, '');
+  let mtxt = toks.filter(isLat).join('').replace(/[^A-Z0-9ก-๙]/g, '');
+  // ไม่ได้พิมพ์ยี่ห้อ แต่คำนำหน้ารุ่นมีแค่ยี่ห้อเดียว (เช่น I11 → APPLE) ก็เติมยี่ห้อให้
+  const pf = (mtxt.match(/^[A-Z]+/) || [''])[0], brands = {}; B.I.forEach(r => brands[r[0].replace(/\s/g, '')] = 1);
+  if (pf && B.PF && B.PF[pf] && !Object.keys(brands).some(b => mtxt.indexOf(b) === 0)) mtxt = B.PF[pf].replace(/\s/g, '') + mtxt;
   return { kind, sym, thai, mtxt };
 }
 function findModels(mtxt, kind) {
@@ -302,17 +323,18 @@ function showRepair(d, m, P) {
   if (sym) add('ยังไม่เคยซ่อม <b>' + esc(sym) + '</b> ของ ' + esc(name) + ' ค่ะ อาการที่เคยซ่อมมีตามนี้');
   const key = m[2] + '|'; R.forEach(r => SYMD[key + r.s] = { r: r, notes: d.notes, q: P });
   add('<h3>' + esc(name) + ' · อาการที่เคยซ่อม<span>แตะเพื่อดูรายละเอียด</span></h3><div class="chips">' +
-    R.sort((a, b) => (b.ok + b.back) - (a.ok + a.back)).map(r => '<button class="chip s" data-sym="' + esc(key + r.s) + '">' + esc(r.s) + (r.mode !== '' ? ' ' + num(r.mode) : '') + '</button>').join('') + '</div>' + notesHtml(d.notes.filter(n => !n.sym && (!n.topic || /ซ่อม|ทั่วไป/.test(n.topic)))));
+    R.sort((a, b) => (b.n6 || 0) - (a.n6 || 0) || (b.ok + b.back) - (a.ok + a.back)).map(r => '<button class="chip s" data-sym="' + esc(key + r.s) + '">' + esc(r.s) + (r.mode !== '' ? ' ' + num(r.mode) : '') + '</button>').join('') + '</div>' + notesHtml(d.notes.filter(n => !n.sym && (!n.topic || /ซ่อม|ทั่วไป/.test(n.topic)))));
 }
 function repCard(r, notes, P) {
   const nt = notes.filter(n => (!n.topic || /ซ่อม|ทั่วไป/.test(n.topic)) && (!n.sym || n.sym === r.s));
   const dur = (nt.find(n => n.dur && n.sym === r.s) || nt.find(n => n.dur && !n.sym) || {}).dur;
   return '<h3>' + esc(r.b + ' ' + r.m + ' · ' + r.s) + '<span>' + (r.ok + r.back + r.fix) + ' งาน</span></h3>' +
-    '<div class="st"><div><span>ราคาที่ใช้บ่อย</span><b>' + num(r.mode) + '</b></div><div><span>ช่วงราคา</span><b>' + (r.min === '' ? '–' : r.min === r.max ? num(r.min) : num(r.min) + '–' + num(r.max)) + '</b></div><div><span>ใช้เวลาประมาณ</span><b>' + esc(dur || '–') + '</b></div></div>' +
+    '<div class="st"><div><span>ราคาที่ใช้บ่อย</span><b>' + num(r.mode) + '</b></div><div><span>ช่วงราคา</span><b>' + (r.min === '' ? '–' : r.min === r.max ? num(r.min) : num(r.min) + '–' + num(r.max)) + '</b></div><div><span>ทุนที่ใช้บ่อย</span><b>' + num(r.cm) + '</b></div></div>' +
+    (dur ? '<div class="mut" style="margin-top:-6px">ใช้เวลาซ่อมประมาณ ' + esc(dur) + '</div>' : '') +
     (r.mode === '' ? '<div class="mut" style="margin-top:-6px">ยังไม่มีราคาของอาการนี้อย่างเดียว ดูราคาจากงานล่าสุดด้านล่าง</div>' : '<div class="mut" style="margin-top:-6px">ราคาล่าสุด ' + num(r.last) + ' เมื่อ ' + esc(r.ld) + '</div>') +
     '<div class="tg"><span class="ok">ซ่อมผ่าน ' + r.ok + '</span><span class="bk">คืน ' + r.back + '</span><span>แก้งาน ' + r.fix + '</span></div>' + notesHtml(nt) +
     '<div class="ls"><div class="mut" style="font-weight:600">ประวัติซ่อม ' + r.list.length + ' งานล่าสุด</div>' +
-    rows(r.list, { g: x => x.res !== 'ผ่าน' ? ' g' : '', v: x => x.res === 'คืน' ? '–' : num(x.p), t: x => esc([x.res, x.sy !== r.s ? x.sy : '', x.nt].filter(Boolean).join(' · ')) }, 5) + '</div>';
+    rows(r.list, { g: x => x.res !== 'ผ่าน' ? ' g' : '', v: x => x.res === 'คืน' ? '–' : num(x.p), t: x => esc([x.c ? 'ทุน ' + num(x.c) : '', x.res, x.sy !== r.s ? x.sy : '', x.nt].filter(Boolean).join(' · ')) }, 5) + '</div>';
 }
 
 /* ---------- ถามทิ้งไว้ ---------- */
@@ -441,7 +463,9 @@ async function setPage() {
     '<button class="btn" id="srun">อัปเดตข้อมูลตอนนี้</button><span class="mut" style="margin-top:-4px">ใช้เวลาประมาณ 1 นาที ระหว่างนั้นแอปยังใช้ข้อมูลเดิมได้</span>' +
     '<button class="chip" id="slog" style="align-self:flex-start">ดูบันทึกการรัน</button><div id="slogb"></div></div>' +
     '<div class="gt">คำตอบ</div><div class="box"><div class="row2"><div class="fld"><label for="spk">จำนำ แสดงกี่รายการล่าสุด</label><select id="spk">' + opt([5, 10, 15, 20], c.pk) + '</select></div>' +
-    '<div class="fld"><label for="srk">ซ่อม แสดงกี่งานล่าสุด</label><select id="srk">' + opt([3, 5, 10, 15], c.rk) + '</select></div></div></div>' +
+    '<div class="fld"><label for="srk">ซ่อม แสดงกี่งานล่าสุด</label><select id="srk">' + opt([3, 5, 10, 15], c.rk) + '</select></div></div>' +
+    '<div class="fld"><label for="smin">ไม่เอารุ่นที่บันทึกน้อยกว่ากี่ครั้งใน 6 เดือน</label><select id="smin">' + [1, 3, 5, 10].map(x => '<option value="' + x + '"' + (x == c.min ? ' selected' : '') + '>' + (x === 1 ? 'ไม่ตัด (เอาทุกรุ่น)' : x + ' ครั้ง') + '</option>').join('') + '</select></div>' +
+    '<span class="mut" style="margin-top:-4px">กันข้อมูลที่บันทึกผิดหรือสะกดผิด รุ่นที่ตัดออกจะถามไม่เจอ</span></div>' +
     '<div class="br"><button class="btn" id="ssave">บันทึกการตั้งค่า</button></div>' +
     '<div class="box"><a href="' + esc(S.url) + '" target="_blank" rel="noopener">เปิดชีทสรุปถามตอบ</a></div>';
   // ปุ่มที่เปลี่ยนค่า ต้องใส่ PIN ก่อน (ใส่ครั้งเดียว ใช้ได้จนปิดหน้า)
@@ -458,8 +482,8 @@ async function setPage() {
   $('ssave').onclick = async () => {
     if (!await needPin()) return;
     try {
-      const r = JSON.parse(await run('sSave', PIN, { hour: $('sh').value, pk: $('spk').value, rk: $('srk').value }));
-      toast(r.rerun ? 'บันทึกแล้ว กด "อัปเดตข้อมูลตอนนี้" เพื่อใช้จำนวนรายการใหม่' : 'บันทึกแล้ว');
+      const r = JSON.parse(await run('sSave', PIN, { hour: $('sh').value, pk: $('spk').value, rk: $('srk').value, min: $('smin').value }));
+      toast(r.rerun ? 'บันทึกแล้ว กด "อัปเดตข้อมูลตอนนี้" เพื่อใช้ค่าใหม่' : 'บันทึกแล้ว');
     } catch (e) { toast(e); }
   };
   $('slog').onclick = async () => {
@@ -471,13 +495,13 @@ async function setPage() {
 }
 
 /* ---------- เริ่มต้น ---------- */
-function setBoot(j) { B = JSON.parse(j); $('upd').textContent = B.last ? 'ข้อมูลอัปเดต ' + B.last : 'ยังไม่มีข้อมูลสรุป'; $('ver').textContent = 'เวอร์ชัน ' + B.v; }
+function setBoot(j) { B = JSON.parse(j); if (!QK.b) quick(); $('upd').textContent = B.last ? 'ข้อมูลอัปเดต ' + B.last : 'ยังไม่มีข้อมูลสรุป'; $('ver').textContent = 'เวอร์ชัน ' + B.v; }
 async function boot() {
   try { const j = await run('boot'); LS.set('qa.boot', j); setBoot(j); loadData(); }
   catch (e) { if (!B) $('upd').textContent = 'โหลดข้อมูลไม่สำเร็จ ลองรีเฟรชหน้า'; }
 }
 try { const j = LS.get('qa.boot'); if (j) { setBoot(j); loadData(); } } catch (e) {}
-hello(); boot();
+quick(); hello(); boot();
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
 </body>
