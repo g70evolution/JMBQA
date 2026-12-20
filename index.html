@@ -129,6 +129,7 @@ details summary{cursor:pointer;font-size:13px;color:#0B5E4F}
 .chip.on{background:#0B5E4F;color:#fff;border-color:#0B5E4F}
 .mbody{font-size:15px;line-height:1.7}
 .hb{background:#ECEFEE;color:#3A4541;font-size:11px;padding:1px 8px;border-radius:10px;font-weight:600}
+.warn{background:#FDECEA;border:1px solid #F3C2BC;color:#8A2E1F;border-radius:8px;padding:8px 10px;font-size:13px;font-weight:600}
 .hid{display:none!important}
 .sr{position:absolute;left:-9999px}
 </style>
@@ -212,8 +213,8 @@ details summary{cursor:pointer;font-size:13px;color:#0B5E4F}
 
 <script>
 /* ---------- พื้นฐาน ---------- */
-const WEB_VER = '0.12';
-const SRV_NEED = '0.07';   // เวอร์ชันสคริปต์ (Code.gs) ที่หน้าเว็บนี้ต้องใช้ ถ้าต่ำกว่านี้ป้ายหัวแอปจะเป็นสีส้ม   // เลขเวอร์ชันหน้าเว็บ เพิ่มทีละ 0.01 ทุกครั้งที่แก้
+const WEB_VER = '0.13';
+const SRV_NEED = '0.08';   // เวอร์ชันสคริปต์ (Code.gs) ที่หน้าเว็บนี้ต้องใช้ ถ้าต่ำกว่านี้ป้ายหัวแอปจะเป็นสีส้ม   // เลขเวอร์ชันหน้าเว็บ เพิ่มทีละ 0.01 ทุกครั้งที่แก้
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const num = n => (n === '' || n == null) ? '–' : Number(n).toLocaleString('en-US');
@@ -316,7 +317,7 @@ function rankOf(r) { return QK.kind === 'p' ? [r[6], r[3]] : [r[7], r[4]]; }   /
 function quick() {
   const q = $('quick');
   if (!QK.kind) { q.innerHTML = chip('จำ', { k: 'p', pre: 'จำ' }) + chip('ซ่อม จอ', { k: 'r', pre: 'ซ่อม จอ' }) + chip('ซ่อม แบต', { k: 'r', pre: 'ซ่อม แบต' }) + chip('ซ่อม', { k: 'r', pre: 'ซ่อม' }) + chip('คู่มือ', { tabgo: 'man' }); return; }
-  const I = (B ? B.I : []).filter(r => rankOf(r)[1] > 0);
+  const mn = (B && B.cfg && +B.cfg.min) || 1, I = (B ? B.I : []).filter(r => rankOf(r)[1] > 0 && (mn <= 1 || rankOf(r)[0] >= mn));   // ปุ่มแนะนำ: ซ่อนรุ่นที่บันทึกน้อยใน 6 เดือน (พิมพ์ถามเองได้ทุกรุ่น)
   let h = chip('✕ ล้าง', { reset: 1 });
   if (!QK.b) {
     const T = {}; I.forEach(r => { const k = rankOf(r), o = T[r[0]] = T[r[0]] || [0, 0]; o[0] += k[0]; o[1] += k[1]; });
@@ -369,7 +370,21 @@ function findModels(mtxt, kind) {
   const ok = r => !kind || (kind === 'p' ? r[3] > 0 : r[4] > 0);
   const I = B.I.filter(ok), ex = I.filter(r => r[2] === mtxt); if (ex.length) return ex;
   for (const f of [r => r[2].endsWith(mtxt), r => r[2].startsWith(mtxt), r => r[2].indexOf(mtxt) >= 0]) { const m = I.filter(f); if (m.length) return m.slice(0, 10); }
-  return [];
+  return tokModels(mtxt, I);
+}
+// ชื่อรุ่นในชีทเขียนไม่เหมือนที่พิมพ์ (เช่น พิมพ์ i13 pro max แต่ในชีทเป็น IPHONE 13 PRO MAX หรือยี่ห้อ APPLE รุ่น 13 PRO MAX)
+// แยกเป็นชิ้น (ตัวอักษร/ตัวเลข) แล้วหารุ่นที่มีทุกชิ้นเรียงตามลำดับ · ตัวอักษรนำหน้าที่ใช้แทนยี่ห้อ (I = APPLE) และชื่อยี่ห้อ ไม่ต้องอยู่ในรุ่นก็ได้
+function tokModels(mtxt, I) {
+  const BR = {}; I.forEach(r => BR[r[0].replace(/\s/g, '')] = r[0]);
+  let br = '', bk = Object.keys(BR).filter(k => mtxt.indexOf(k) === 0 && mtxt.length > k.length).sort((a, b) => b.length - a.length)[0];
+  if (bk) { br = BR[bk]; mtxt = mtxt.slice(bk.length); }
+  const T = mtxt.match(/[A-Z]+|[0-9]+/g) || [];
+  if (T.length > 1 && /^[A-Z]+$/.test(T[0]) && B.PF && B.PF[T[0]]) { br = br || B.PF[T[0]]; T.shift(); }
+  if (!T.length || !T.some(t => /\d/.test(t))) return [];   // ต้องมีตัวเลขรุ่นอย่างน้อย 1 ชิ้น กันเจอมั่ว
+  const esc2 = t => /\d/.test(t) ? '(^|\\D)' + t + '(?!\\d)' : t;
+  const re = new RegExp(T.map(esc2).join('.*'));
+  return I.filter(r => (!br || r[0] === br || nz(r[1]).indexOf(nz(br)) >= 0) && re.test(r[2].slice(r[0].replace(/\s/g, '').length) || r[2]))
+    .sort((a, b) => a[2].length - b[2].length).slice(0, 10);
 }
 async function ask(q) {
   add(esc(q), 'u');
@@ -396,7 +411,7 @@ async function ask(q) {
     wait.remove();
     kinds.forEach((k, i) => {
       const d = out[i];
-      if (d && d.p) d.p.key = m[2]; (d && d.r || []).forEach(r => r.key = m[2]);   // คีย์รุ่น ใช้ผูกความเห็น
+      if (d && d.p) { d.p.key = m[2]; d.p.c6 = m[6]; } (d && d.r || []).forEach(r => r.key = m[2]);   // คีย์รุ่น ใช้ผูกความเห็น
       if (k === 'p') add(d && d.p ? pawnCard(d.p, d.notes) : 'ยังไม่มีข้อมูลจำนำของ ' + esc(m[0] + ' ' + m[1]));
       else showRepair(d, m, P);
     });
@@ -410,13 +425,17 @@ function rows(list, f, show) {   // f.c = คอลัมน์ทุน (เฉ
     list.map((x, i) => '<div class="r' + (i >= show ? ' hid' : '') + f.g(x) + '"><span class="d">' + dmy(x.d) + '</span><span class="v">' + f.v(x) + '</span>' + (f.c ? '<span class="k">' + f.c(x) + '</span>' : '') + '<span class="t">' + f.t(x) + '</span></div>').join('') +
     (list.length > show ? '<button class="chip" data-more="1">ดูอีก ' + (list.length - show) + ' รายการ</button>' : '');
 }
+// ข้อมูลอ้างอิงน้อย (บันทึกใน 6 เดือนน้อยกว่าค่าขั้นต่ำในหน้าตั้งค่า, ตั้งไม่ตัด = ใช้ 5) → เตือน + โชว์ประวัติทั้งหมด (สูงสุด 10)
+const LOWN = () => { const m = +(B && B.cfg && B.cfg.min) || 0; return m > 1 ? m : 5; };
+const warnLow = n => '<div class="warn">⚠ มีข้อมูลอ้างอิงน้อย (6 เดือนล่าสุด ' + (n || 0) + ' ครั้ง) กรุณาตรวจสอบราคาก่อนรับ</div>';
 function pawnCard(p, notes) {
+  const c6 = p.c6 != null ? p.c6 : p.n, low = c6 < LOWN(), pk = Math.min(+(B && B.cfg && B.cfg.pk) || 10, p.list.length);
   const nt = notes.filter(n => !n.topic || /จำนำ|ทั่วไป/.test(n.topic));
   return '<h3>' + esc(p.b + ' ' + p.m) + ' · ราคาจำนำ<span>' + num(p.n) + ' ครั้ง</span></h3>' +
     '<div class="st"><div><span>ล่าสุด</span><b>' + num(p.last) + '</b></div><div><span>ต่ำสุด</span><b>' + num(p.min) + '</b></div><div><span>สูงสุด</span><b>' + num(p.max) + '</b></div><div><span>เฉลี่ย</span><b>' + num(p.avg) + '</b></div></div>' +
-    '<div class="mut" style="margin-top:-6px">ต่ำสุด สูงสุด เฉลี่ย คิดจาก ' + p.list.length + ' ครั้งล่าสุด · ล่าสุด ' + esc(p.ld) + '</div>' + notesHtml(nt) + cmBox('p', p.key, '', p.b + ' ' + p.m + ' · จำนำ') +
+    (low ? warnLow(c6) : '') + '<div class="mut" style="margin-top:-6px">ต่ำสุด สูงสุด เฉลี่ย คิดจาก ' + pk + ' ครั้งล่าสุด · ล่าสุด ' + esc(p.ld) + '</div>' + notesHtml(nt) + cmBox('p', p.key, '', p.b + ' ' + p.m + ' · จำนำ') +
     '<div class="ls"><div class="mut" style="font-weight:600">' + p.list.length + ' รายการล่าสุด</div>' +
-    rows(p.list, { g: () => '', v: x => num(x.a), t: x => esc([x.fl, x.nt].filter(Boolean).join(' · ') || '–') + (x.st ? ' <span class="mut">(' + esc(x.st) + ')</span>' : '') }, 5) + '</div>';
+    rows(p.list, { g: () => '', v: x => num(x.a), t: x => esc([x.fl, x.nt].filter(Boolean).join(' · ') || '–') + (x.st ? ' <span class="mut">(' + esc(x.st) + ')</span>' : '') }, low ? 10 : 5) + '</div>';
 }
 let SYMD = {};
 function showRepair(d, m, P) {
@@ -433,14 +452,14 @@ function showRepair(d, m, P) {
 }
 function repCard(r, notes, P) {
   const nt = notes.filter(n => (!n.topic || /ซ่อม|ทั่วไป/.test(n.topic)) && (!n.sym || n.sym === r.s));
-  const dur = (nt.find(n => n.dur && n.sym === r.s) || nt.find(n => n.dur && !n.sym) || {}).dur;
+  const dur = (nt.find(n => n.dur && n.sym === r.s) || nt.find(n => n.dur && !n.sym) || {}).dur, low = (+r.n6 || 0) < LOWN();
   return '<h3>' + esc(r.b + ' ' + r.m + ' · ' + r.s) + '<span>' + (r.ok + r.back + r.fix) + ' งาน</span></h3>' +
     '<div class="st"><div><span>ราคาที่ใช้บ่อย</span><b>' + num(r.mode) + '</b></div><div><span>ช่วงราคา</span><b>' + (r.min === '' ? '–' : r.min === r.max ? num(r.min) : num(r.min) + '–' + num(r.max)) + '</b></div><div><span>ทุนที่ใช้บ่อย</span><b>' + num(r.cm) + '</b></div></div>' +
-    (dur ? '<div class="mut" style="margin-top:-6px">ใช้เวลาซ่อมประมาณ ' + esc(dur) + '</div>' : '') +
+    (low ? warnLow(r.n6) : '') + (dur ? '<div class="mut" style="margin-top:-6px">ใช้เวลาซ่อมประมาณ ' + esc(dur) + '</div>' : '') +
     (r.mode === '' ? '<div class="mut" style="margin-top:-6px">ยังไม่มีราคาของอาการนี้อย่างเดียว ดูราคาจากงานล่าสุดด้านล่าง</div>' : '<div class="mut" style="margin-top:-6px">ราคาล่าสุด ' + num(r.last) + ' เมื่อ ' + esc(r.ld) + '</div>') +
     '<div class="tg"><span class="ok">ซ่อมผ่าน ' + r.ok + '</span><span class="bk">คืน ' + r.back + '</span><span>แก้งาน ' + r.fix + '</span></div>' + notesHtml(nt) + cmBox('r', r.key, r.s, r.b + ' ' + r.m + ' · ' + r.s) +
     '<div class="ls"><div class="mut" style="font-weight:600">ประวัติซ่อม ' + r.list.length + ' งานล่าสุด</div>' +
-    rows(r.list, { g: x => x.res !== 'ผ่าน' ? ' g' : '', v: x => x.res === 'คืน' ? '–' : num(x.p), h: 'ผล / หมายเหตุ', c: x => x.c ? num(x.c) : '–', t: x => esc([x.res, x.sy !== r.s ? x.sy : '', x.nt].filter(Boolean).join(' · ')) }, 5) + '</div>';
+    rows(r.list, { g: x => x.res !== 'ผ่าน' ? ' g' : '', v: x => x.res === 'คืน' ? '–' : num(x.p), h: 'ผล / หมายเหตุ', c: x => x.c ? num(x.c) : '–', t: x => esc([x.res, x.sy !== r.s ? x.sy : '', x.nt].filter(Boolean).join(' · ')) }, low ? 10 : 5) + '</div>';
 }
 
 /* ---------- แจ้งผลการกด ---------- */
@@ -811,8 +830,8 @@ function drawSet(S) {
     '<button class="chip" id="slog" style="align-self:flex-start">ดูบันทึกการรัน</button><div id="slogb"></div></div>' +
     '<div class="gt">คำตอบ</div><div class="box"><div class="row2"><div class="fld"><label for="spk">จำนำ แสดงกี่รายการล่าสุด</label><select id="spk">' + opt([5, 10, 15, 20], c.pk) + '</select></div>' +
     '<div class="fld"><label for="srk">ซ่อม แสดงกี่งานล่าสุด</label><select id="srk">' + opt([3, 5, 10, 15], c.rk) + '</select></div></div>' +
-    '<div class="fld"><label for="smin">ไม่เอารุ่นที่บันทึกน้อยกว่ากี่ครั้งใน 6 เดือน</label><select id="smin">' + [1, 3, 5, 10].map(x => '<option value="' + x + '"' + (x == c.min ? ' selected' : '') + '>' + (x === 1 ? 'ไม่ตัด (เอาทุกรุ่น)' : x + ' ครั้ง') + '</option>').join('') + '</select></div>' +
-    '<span class="mut" style="margin-top:-4px">กันข้อมูลที่บันทึกผิดหรือสะกดผิด รุ่นที่ตัดออกจะถามไม่เจอ</span></div>' +
+    '<div class="fld"><label for="smin">ปุ่มแนะนำรุ่น: ซ่อนรุ่นที่บันทึกน้อยกว่ากี่ครั้งใน 6 เดือน</label><select id="smin">' + [1, 3, 5, 10].map(x => '<option value="' + x + '"' + (x == c.min ? ' selected' : '') + '>' + (x === 1 ? 'ไม่ซ่อน (โชว์ทุกรุ่น)' : x + ' ครั้ง') + '</option>').join('') + '</select></div>' +
+    '<span class="mut" style="margin-top:-4px">ให้ปุ่มแนะนำโชว์แต่รุ่นที่ใช้บ่อย ส่วนการพิมพ์ถามยังค้นได้ทุกรุ่นที่เคยมีประวัติ</span></div>' +
     '<div class="br"><button class="btn" id="ssave">บันทึกการตั้งค่า</button></div>' +
     '<div class="box"><a href="' + esc(S.url) + '" target="_blank" rel="noopener">เปิดชีทสรุปถามตอบ</a></div>';
   $('srun').onclick = () => {
