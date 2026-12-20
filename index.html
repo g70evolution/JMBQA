@@ -213,7 +213,7 @@ details summary{cursor:pointer;font-size:13px;color:#0B5E4F}
 
 <script>
 /* ---------- พื้นฐาน ---------- */
-const WEB_VER = '0.13';
+const WEB_VER = '0.14';
 const SRV_NEED = '0.08';   // เวอร์ชันสคริปต์ (Code.gs) ที่หน้าเว็บนี้ต้องใช้ ถ้าต่ำกว่านี้ป้ายหัวแอปจะเป็นสีส้ม   // เลขเวอร์ชันหน้าเว็บ เพิ่มทีละ 0.01 ทุกครั้งที่แก้
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -389,7 +389,10 @@ function tokModels(mtxt, I) {
 async function ask(q) {
   add(esc(q), 'u');
   if (!B) { add('ข้อมูลยังโหลดไม่เสร็จ รอสักครู่แล้วลองใหม่นะคะ'); return; }
-  const P = parse(q), M = findModels(P.mtxt, P.kind), FQ = faqBest(q), MM = manMatch(q, false);
+  const P = parse(q);
+  // ไม่ได้พิมพ์ "ซ่อม" แต่มีคำอาการ (เช่น จอ oppo a15) → ถือว่าถามราคาซ่อม
+  if (!P.kind && P.mtxt) { const w = P.thai.split(' ').find(x => x.length >= 2 && B.S.some(s => s.indexOf(x) >= 0 || x.indexOf(s) >= 0)); if (P.sym || w) { P.kind = 'r'; if (w && !P.sym) P.thai = w; } }
+  const M = findModels(P.mtxt, P.kind), FQ = faqBest(q), MM = manMatch(q, false);
   if (!P.mtxt && MM.length) { add(manCards(MM, 'คู่มือที่เกี่ยวข้อง แตะเพื่อเปิดอ่าน')); if (FQ.length) add(FQ.length === 1 ? faqCard(FQ[0]) : faqList(FQ, 'คำถามที่เกี่ยวข้อง')); return; }
   if (!P.mtxt && FQ.length === 1) { add(faqCard(FQ[0])); return; }   // คีย์ตรงคำถามเดียว ขึ้นคำตอบเลย
   if (!P.mtxt && FQ.length > 1) { add(faqList(FQ, 'เจอคำถามที่เกี่ยวข้อง เลือกได้เลยค่ะ')); return; }
