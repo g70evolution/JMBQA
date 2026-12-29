@@ -213,7 +213,7 @@ details summary{cursor:pointer;font-size:13px;color:#0B5E4F}
 
 <script>
 /* ---------- พื้นฐาน ---------- */
-const WEB_VER = '0.15';
+const WEB_VER = '0.16';
 const SRV_NEED = '0.09';   // เวอร์ชันสคริปต์ (Code.gs) ที่หน้าเว็บนี้ต้องใช้ ถ้าต่ำกว่านี้ป้ายหัวแอปจะเป็นสีส้ม   // เลขเวอร์ชันหน้าเว็บ เพิ่มทีละ 0.01 ทุกครั้งที่แก้
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -467,7 +467,7 @@ function repCard(r, notes, P) {
     (r.mode === '' ? '<div class="mut" style="margin-top:-6px">ยังไม่มีราคาของอาการนี้อย่างเดียว ดูราคาจากงานล่าสุดด้านล่าง</div>' : '<div class="mut" style="margin-top:-6px">ราคาล่าสุด ' + num(r.last) + ' เมื่อ ' + esc(r.ld) + '</div>') +
     '<div class="tg"><span class="ok">ซ่อมผ่าน ' + r.ok + '</span><span class="bk">คืน ' + r.back + '</span><span>แก้งาน ' + r.fix + '</span></div>' + notesHtml(nt) + cmBox('r', r.key, r.s, r.b + ' ' + r.m + ' · ' + r.s) +
     '<div class="ls"><div class="mut" style="font-weight:600">ประวัติซ่อม ' + r.list.length + ' งานล่าสุด</div>' +
-    rows(r.list, { g: x => x.res !== 'ผ่าน' ? ' g' : '', v: x => x.res === 'คืน' ? '–' : num(x.p), h: 'ผล / หมายเหตุ', c: x => x.c ? num(x.c) : '–', t: x => esc([x.res, x.sy !== r.s ? x.sy : '', x.nt].filter(Boolean).join(' · ')) }, low ? 10 : 5) + '</div>';
+    rows(r.list, { g: x => x.res !== 'ผ่าน' ? ' g' : '', v: x => x.res === 'คืน' ? '–' : num(x.p), h: 'ผล / หมายเหตุ', c: x => x.c ? (x.e ? '<span title="ทุนประเมิน ยังไม่ใช่ทุนจริง" style="color:#ea580c">≈' + num(x.c) + '</span>' : num(x.c)) : '–', t: x => esc([x.res, x.sy !== r.s ? x.sy : '', x.nt].filter(Boolean).join(' · ')) }, low ? 10 : 5) + '</div>';
 }
 
 /* ---------- แจ้งผลการกด ---------- */
