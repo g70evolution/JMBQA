@@ -213,8 +213,8 @@ details summary{cursor:pointer;font-size:13px;color:#0B5E4F}
 
 <script>
 /* ---------- พื้นฐาน ---------- */
-const WEB_VER = '0.14';
-const SRV_NEED = '0.08';   // เวอร์ชันสคริปต์ (Code.gs) ที่หน้าเว็บนี้ต้องใช้ ถ้าต่ำกว่านี้ป้ายหัวแอปจะเป็นสีส้ม   // เลขเวอร์ชันหน้าเว็บ เพิ่มทีละ 0.01 ทุกครั้งที่แก้
+const WEB_VER = '0.15';
+const SRV_NEED = '0.09';   // เวอร์ชันสคริปต์ (Code.gs) ที่หน้าเว็บนี้ต้องใช้ ถ้าต่ำกว่านี้ป้ายหัวแอปจะเป็นสีส้ม   // เลขเวอร์ชันหน้าเว็บ เพิ่มทีละ 0.01 ทุกครั้งที่แก้
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const num = n => (n === '' || n == null) ? '–' : Number(n).toLocaleString('en-US');
@@ -440,9 +440,13 @@ function pawnCard(p, notes) {
     '<div class="ls"><div class="mut" style="font-weight:600">' + p.list.length + ' รายการล่าสุด</div>' +
     rows(p.list, { g: () => '', v: x => num(x.a), t: x => esc([x.fl, x.nt].filter(Boolean).join(' · ') || '–') + (x.st ? ' <span class="mut">(' + esc(x.st) + ')</span>' : '') }, low ? 10 : 5) + '</div>';
 }
+const hub = (key, s) => (((B && B.K) || {})[key] || {})[s];   // ทุนกลาง [ทุน, ที่มา, วันที่, รายละเอียด]
+const hubSrc = h => 'ทุนล่าสุดจาก ' + esc(h[1] + (h[2] ? ' ' + h[2] : '') + (h[3] ? ' · ' + h[3] : ''));
 let SYMD = {};
 function showRepair(d, m, P) {
   const R = (d && d.r) || [], name = m[0] + ' ' + m[1];
+  const h0 = P.sym && !R.some(r => r.s === P.sym) && hub(m[2], P.sym);
+  if (h0) add('<h3>' + esc(name + ' · ' + P.sym) + '</h3><div class="st"><div><span>ทุนล่าสุด</span><b>' + num(h0[0]) + '</b></div></div><div class="mut" style="margin-top:-6px">' + hubSrc(h0) + '</div>');
   if (!R.length) { add('ยังไม่มีข้อมูลซ่อมของ ' + esc(name)); return; }
   let sym = P.sym;
   if (!sym && P.thai) { const c = R.filter(r => r.s.indexOf(P.thai) >= 0 || P.thai.indexOf(r.s) >= 0); if (c.length === 1) sym = c[0].s; }
@@ -455,9 +459,10 @@ function showRepair(d, m, P) {
 }
 function repCard(r, notes, P) {
   const nt = notes.filter(n => (!n.topic || /ซ่อม|ทั่วไป/.test(n.topic)) && (!n.sym || n.sym === r.s));
-  const dur = (nt.find(n => n.dur && n.sym === r.s) || nt.find(n => n.dur && !n.sym) || {}).dur, low = (+r.n6 || 0) < LOWN();
+  const hb = hub(r.key, r.s), dur = (nt.find(n => n.dur && n.sym === r.s) || nt.find(n => n.dur && !n.sym) || {}).dur, low = (+r.n6 || 0) < LOWN();
   return '<h3>' + esc(r.b + ' ' + r.m + ' · ' + r.s) + '<span>' + (r.ok + r.back + r.fix) + ' งาน</span></h3>' +
-    '<div class="st"><div><span>ราคาที่ใช้บ่อย</span><b>' + num(r.mode) + '</b></div><div><span>ช่วงราคา</span><b>' + (r.min === '' ? '–' : r.min === r.max ? num(r.min) : num(r.min) + '–' + num(r.max)) + '</b></div><div><span>ทุนที่ใช้บ่อย</span><b>' + num(r.cm) + '</b></div></div>' +
+    '<div class="st"><div><span>ราคาที่ใช้บ่อย</span><b>' + num(r.mode) + '</b></div><div><span>ช่วงราคา</span><b>' + (r.min === '' ? '–' : r.min === r.max ? num(r.min) : num(r.min) + '–' + num(r.max)) + '</b></div><div><span>' + (hb ? 'ทุนล่าสุด' : 'ทุนที่ใช้บ่อย') + '</span><b>' + num(hb ? hb[0] : r.cm) + '</b></div></div>' +
+    (hb ? '<div class="mut" style="margin-top:-6px;margin-bottom:8px">' + hubSrc(hb) + '</div>' : '') +
     (low ? warnLow(r.n6) : '') + (dur ? '<div class="mut" style="margin-top:-6px">ใช้เวลาซ่อมประมาณ ' + esc(dur) + '</div>' : '') +
     (r.mode === '' ? '<div class="mut" style="margin-top:-6px">ยังไม่มีราคาของอาการนี้อย่างเดียว ดูราคาจากงานล่าสุดด้านล่าง</div>' : '<div class="mut" style="margin-top:-6px">ราคาล่าสุด ' + num(r.last) + ' เมื่อ ' + esc(r.ld) + '</div>') +
     '<div class="tg"><span class="ok">ซ่อมผ่าน ' + r.ok + '</span><span class="bk">คืน ' + r.back + '</span><span>แก้งาน ' + r.fix + '</span></div>' + notesHtml(nt) + cmBox('r', r.key, r.s, r.b + ' ' + r.m + ' · ' + r.s) +
